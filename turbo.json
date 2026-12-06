@@ -4,6 +4,14 @@
     "build": {
       "dependsOn": [
         "^build"
+      ],
+      "outputs": [
+        "lib/**"
+      ]
+    },
+    "test": {
+      "dependsOn": [
+        "^build"
       ]
     },
     "deploy": {

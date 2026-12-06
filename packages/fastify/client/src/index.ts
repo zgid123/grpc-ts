@@ -1,21 +1,17 @@
-import fp from 'fastify-plugin';
 import { createClients } from '@grpc.ts/client-commons';
-
+import type { IGrpcClientListProps, IGrpcClientProps } from '@grpc.ts/core';
 import type { FastifyPluginAsync } from 'fastify';
-import type {
-  IGrpcClientProps,
-  IGrpcClientListProps,
-} from '@grpc.ts/core/lib/interface';
+import fp from 'fastify-plugin';
 
 import type { TGetServiceFunc } from './interface';
 
 export {
-  createClient,
-  GrpcTimestamp,
-  createMetadata,
   ChannelCredentials,
+  createClient,
+  createMetadata,
   createSecureContext,
   dateToGrpcTimestamp,
+  GrpcTimestamp,
   grpcTimestampToDate,
 } from '@grpc.ts/core';
 
@@ -23,7 +19,9 @@ let grpcClientList: IGrpcClientListProps = {};
 
 const getService: TGetServiceFunc = (serviceName, options = {}) => {
   const { clientName = '', packageName = '' } = options;
-  const client = grpcClientList[clientName];
+  const client = grpcClientList[clientName] as NonNullable<
+    IGrpcClientListProps[string]
+  >;
 
   return client.getService(serviceName, {
     packageName,
@@ -59,3 +57,11 @@ export default fp(grpcClient, {
   fastify: '>=3',
   name: '@grpc.ts/fastify-client',
 });
+
+declare module 'fastify' {
+  export interface FastifyInstance {
+    grpcClient: {
+      getService: TGetServiceFunc;
+    };
+  }
+}

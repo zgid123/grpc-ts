@@ -1,14 +1,14 @@
-import type { IEnum, IService, INamespace, IType } from 'protobufjs';
+import type { IEnum, INamespace, IService, IType } from 'protobufjs';
 
 import type {
-  TEnum,
   IConfigProps,
   IMessageProps,
-  IServiceProps,
-  TNamespaceEnum,
-  TNamespaceService,
-  TNamespaceMessage,
   INamespaceDataProps,
+  IServiceProps,
+  TEnum,
+  TNamespaceEnum,
+  TNamespaceMessage,
+  TNamespaceService,
   TParseNamespaceReturn,
 } from '../interface';
 
@@ -49,25 +49,25 @@ export function parse(
     if (isMessage(data)) {
       const messageProps = parseMessage(data);
 
-      return rootNamespaceData.messages.push([
-        currentPackageName,
-        messageProps,
-      ]);
+      rootNamespaceData.messages.push([currentPackageName, messageProps]);
+
+      return;
     }
 
     if (isService(data)) {
       const serviceProps = parseService(data);
 
-      return rootNamespaceData.services.push([
-        currentPackageName,
-        serviceProps,
-      ]);
+      rootNamespaceData.services.push([currentPackageName, serviceProps]);
+
+      return;
     }
 
     if (isEnum(data)) {
       const enumProps = parseEnum(data);
 
-      return rootNamespaceData.enums.push([currentPackageName, enumProps]);
+      rootNamespaceData.enums.push([currentPackageName, enumProps]);
+
+      return;
     }
   });
 
@@ -144,19 +144,25 @@ function parseNamespace(
     if (isMessage(datumn[1])) {
       const messageProps = parseMessage(datumn[1]);
 
-      return result[rootName].messages.push([datumn[0], messageProps]);
+      result[rootName].messages.push([datumn[0], messageProps]);
+
+      return;
     }
 
     if (isService(datumn[1])) {
       const serviceProps = parseService(datumn[1]);
 
-      return result[rootName].services.push([datumn[0], serviceProps]);
+      result[rootName].services.push([datumn[0], serviceProps]);
+
+      return;
     }
 
     if (isEnum(datumn[1])) {
       const enumProps = parseEnum(datumn[1]);
 
-      return result[rootName].enums.push([datumn[0], enumProps]);
+      result[rootName].enums.push([datumn[0], enumProps]);
+
+      return;
     }
   });
 
@@ -168,7 +174,9 @@ function parseNamespace(
 }
 
 function isNamespace(data: unknown): data is INamespace {
-  return Object.prototype.hasOwnProperty.call(data, 'nested');
+  return (
+    typeof data === 'object' && data !== null && Object.hasOwn(data, 'nested')
+  );
 }
 
 function parseMessage(data: IType): IMessageProps[] {
@@ -191,7 +199,9 @@ function parseMessage(data: IType): IMessageProps[] {
 }
 
 function isMessage(data: unknown): data is IType {
-  return Object.prototype.hasOwnProperty.call(data, 'fields');
+  return (
+    typeof data === 'object' && data !== null && Object.hasOwn(data, 'fields')
+  );
 }
 
 function parseService(data: IService): IServiceProps[] {
@@ -212,7 +222,9 @@ function parseService(data: IService): IServiceProps[] {
 }
 
 function isService(data: unknown): data is IService {
-  return Object.prototype.hasOwnProperty.call(data, 'methods');
+  return (
+    typeof data === 'object' && data !== null && Object.hasOwn(data, 'methods')
+  );
 }
 
 function parseEnum(data: IEnum): TEnum[] {
@@ -220,5 +232,7 @@ function parseEnum(data: IEnum): TEnum[] {
 }
 
 function isEnum(data: unknown): data is IEnum {
-  return Object.prototype.hasOwnProperty.call(data, 'values');
+  return (
+    typeof data === 'object' && data !== null && Object.hasOwn(data, 'values')
+  );
 }

@@ -1,8 +1,7 @@
-import { makeMessageInterface } from './utils';
-import { capitalize, combine } from '../../utils/stringUtils';
-
-import type { ICachedEnumsProps, ICachedTypesProps } from './interface';
 import type { IProtoDataProps, TNamespaceMessage } from '../../interface';
+import { capitalize, combine } from '../../utils/stringUtils';
+import type { ICachedEnumsProps, ICachedTypesProps } from './interface';
+import { makeMessageInterface } from './utils';
 
 interface ICreateExportMessagesParams {
   messages: TNamespaceMessage[];

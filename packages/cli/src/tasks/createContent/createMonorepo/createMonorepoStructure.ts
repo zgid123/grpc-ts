@@ -1,9 +1,8 @@
-import { access, constants, mkdir, writeFile } from 'fs/promises';
-
-import { format } from '../utils';
-import { createMonorepoRootDirPath } from './utils';
+import { access, constants, mkdir, writeFile } from 'node:fs/promises';
 
 import type { IMonorepoOutputProps } from '../../../interface';
+import { format } from '../utils';
+import { createMonorepoRootDirPath } from './utils';
 
 interface ICreateMonorepoStructureParams {
   config: IMonorepoOutputProps;

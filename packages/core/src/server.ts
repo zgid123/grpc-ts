@@ -1,14 +1,13 @@
-import { promisify } from 'util';
+import { promisify } from 'node:util';
 import { Server, ServerCredentials, type ServerUnaryCall } from '@grpc/grpc-js';
-
-import { loadPackage, convertChannelOptions } from './internalUtils';
 
 import type {
   IServerProps,
-  TUnaryCallback,
   IServerWrapperProps,
   TAddUnaryHandlerFunc,
+  TUnaryCallback,
 } from './interface';
+import { convertChannelOptions, loadPackage } from './internalUtils';
 
 const serviceMethodTracking: Record<string, boolean> = {};
 
@@ -53,12 +52,12 @@ export async function createServer({
     }
 
     const subName = rpcName.substring(1);
-    const rpcNameUpper = rpcName[0].toUpperCase() + subName;
-    const rpcNameLower = rpcName[0].toLowerCase() + subName;
+    const rpcNameUpper = (rpcName[0] as string).toUpperCase() + subName;
+    const rpcNameLower = (rpcName[0] as string).toLowerCase() + subName;
 
     if (
-      !Object.prototype.hasOwnProperty.call(service, rpcNameLower) &&
-      !Object.prototype.hasOwnProperty.call(service, rpcNameUpper)
+      !Object.hasOwn(service, rpcNameLower) &&
+      !Object.hasOwn(service, rpcNameUpper)
     ) {
       throw `${serviceName} service does not have ${rpcName} rpc method`;
     }
@@ -83,7 +82,8 @@ export async function createServer({
       callback(null, result);
     };
 
-    const attrs = service[rpcNameLower] || service[rpcNameUpper];
+    const attrs = (service[rpcNameLower] ||
+      service[rpcNameUpper]) as NonNullable<(typeof service)[string]>;
 
     server.register(
       attrs.path,

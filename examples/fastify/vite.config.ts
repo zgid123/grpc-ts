@@ -1,5 +1,5 @@
-import { resolve } from 'path';
-import { readdirSync } from 'fs';
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import detect from 'detect-port';
 import { defineConfig, type UserConfigExport } from 'vite';
 

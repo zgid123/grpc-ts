@@ -1,9 +1,5 @@
+import type { IGrpcClientListProps, IGrpcClientProps } from '@grpc.ts/core';
 import { createClient } from '@grpc.ts/core';
-
-import type {
-  IGrpcClientProps,
-  IGrpcClientListProps,
-} from '@grpc.ts/core/lib/interface';
 
 export async function createClients(
   options: IGrpcClientProps | IGrpcClientProps[],

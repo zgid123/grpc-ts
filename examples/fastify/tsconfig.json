@@ -1,18 +1,15 @@
 {
-  "extends": "@config/tsconfig/tsconfig.base.json",
+  "extends": "@alphacifer/tsconfig/esm",
   "compilerOptions": {
-    "allowSyntheticDefaultImports": true,
-    "baseUrl": "src",
-    "declaration": true,
-    "emitDecoratorMetadata": true,
     "incremental": true,
-    "module": "esnext",
-    "noEmit": false,
-    "noFallthroughCasesInSwitch": false,
-    "noImplicitAny": false,
     "outDir": "dist",
+    "paths": {
+      "*": [
+        "./src/*"
+      ]
+    },
+    "rootDir": "src",
     "sourceMap": true,
-    "strictBindCallApply": false,
     "strictNullChecks": false
   },
   "include": [

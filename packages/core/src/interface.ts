@@ -1,14 +1,14 @@
-import type { Options } from '@grpc/proto-loader';
-import type { ServiceClient } from '@grpc/grpc-js/build/src/make-client';
 import type {
-  Server,
+  ChannelCredentials,
   Metadata,
+  Server,
+  ServerCredentials,
+  ServerUnaryCall,
   ServiceError,
   StatusObject,
-  ServerUnaryCall,
-  ServerCredentials,
-  ChannelCredentials,
 } from '@grpc/grpc-js';
+import type { ServiceClient } from '@grpc/grpc-js/build/src/make-client';
+import type { Options } from '@grpc/proto-loader';
 
 export type TCompressionAlgorithms = 'identity' | 'deflate' | 'gzip';
 

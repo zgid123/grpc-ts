@@ -1,6 +1,6 @@
-import detect from 'detect-port';
-import { NestFactory } from '@nestjs/core';
 import { GrpcServer } from '@grpc.ts/nestjs-server';
+import { NestFactory } from '@nestjs/core';
+import detect from 'detect-port';
 
 import { AppModule } from './app.module';
 

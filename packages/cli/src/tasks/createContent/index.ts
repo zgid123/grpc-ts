@@ -1,25 +1,24 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
-import { format } from './utils';
-import { createImports } from './createImports';
+import type { IProtoDataProps, TConfigParams } from '../../interface';
 import { combine } from '../../utils/stringUtils';
 import { createExportEnums } from './createExportEnums';
 import { createExportMessages } from './createExportMessages';
-import { createExportServices } from './createExportServices';
 import { createExportPackageName } from './createExportPackageName';
+import { createExportServices } from './createExportServices';
+import { createImports } from './createImports';
 import {
   createCompilerConfig,
-  createMonorepoStructure,
   createMonorepoRootDirPath,
+  createMonorepoStructure,
 } from './createMonorepo';
-
-import type { IProtoDataProps, TConfigParams } from '../../interface';
 import type {
+  ICachedPackageOutputsProps,
   ICachedTypesProps,
   IGeneratedFilesProps,
   IPackageExportsProps,
-  ICachedPackageOutputsProps,
 } from './interface';
+import { format } from './utils';
 
 export async function createContent(
   groupedData: IProtoDataProps[][],
@@ -29,7 +28,7 @@ export async function createContent(
   const cachedTypes: ICachedTypesProps = {};
   const cachedPackageOutputs: ICachedPackageOutputsProps = {};
   let outputDir = output;
-  let monorepoRootDir;
+  let monorepoRootDir: string | undefined;
   const generatedFilenames: IGeneratedFilesProps[] = [];
 
   if (monorepo) {
@@ -206,7 +205,7 @@ export async function createContent(
         };
 
         packageExports.devDependencies = {
-          tsup: '^8.0.2',
+          tsup: '8.0.2',
         };
 
         break;

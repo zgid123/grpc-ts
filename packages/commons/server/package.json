@@ -1,24 +1,38 @@
 {
   "name": "@grpc.ts/server-commons",
   "version": "1.0.0",
+  "type": "module",
   "license": "MIT",
   "directories": {
     "lib": "lib"
   },
   "author": "Alpha",
   "description": "Common helpers for gRPC Server projects",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgid123/grpc-ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "main": "./lib/index.cjs",
   "module": "./lib/index.mjs",
-  "types": "./lib/index.d.ts",
+  "types": "./lib/index.d.cts",
   "exports": {
     ".": {
-      "import": "./lib/index.mjs",
-      "require": "./lib/index.cjs",
-      "types": "./lib/index.d.ts"
+      "import": {
+        "types": "./lib/index.d.mts",
+        "default": "./lib/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
     }
   },
   "scripts": {
-    "build": "rollup --config rollup.config.ts --configPlugin typescript"
+    "build": "tsdown",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@grpc.ts/core": "workspace:*"

@@ -1,17 +1,16 @@
-import { Logger } from '@nestjs/common';
-import { lastValueFrom, isObservable } from 'rxjs';
-import { createServers } from '@grpc.ts/server-commons';
-
-import type { Metadata, ServerUnaryCall, TUnaryCallback } from '@grpc.ts/core';
-
 import type {
-  IGrpcServerProps,
   IGrpcServerListProps,
-} from '@grpc.ts/core/lib/interface';
-
-import { normalizePattern, omit } from './utils';
+  IGrpcServerProps,
+  Metadata,
+  ServerUnaryCall,
+  TUnaryCallback,
+} from '@grpc.ts/core';
+import { createServers } from '@grpc.ts/server-commons';
+import { Logger } from '@nestjs/common';
+import { isObservable, lastValueFrom } from 'rxjs';
 
 import type { ISubscribeParams } from './interface';
+import { normalizePattern, omit } from './utils';
 
 type TCallback = () => void;
 
@@ -19,14 +18,12 @@ interface ICreateServiceReturnProps {
   strategy: GrpcServer;
 }
 
-interface IMessageHandlerProps<TData = unknown, TResult = unknown> {
-  (
-    data: TData,
-    metadata: Metadata,
-    call: ServerUnaryCall<unknown, unknown>,
-    callback: TUnaryCallback<unknown>,
-  ): Promise<TResult>;
-}
+type TMessageHandlerFunc<TData = unknown, TResult = unknown> = (
+  data: TData,
+  metadata: Metadata,
+  call: ServerUnaryCall<unknown, unknown>,
+  callback: TUnaryCallback<unknown>,
+) => Promise<TResult>;
 
 type TOptions = IGrpcServerProps | IGrpcServerProps[];
 
@@ -35,7 +32,7 @@ export class GrpcServer {
   #grpcServers: IGrpcServerListProps = {};
   #patterns: ISubscribeParams[] = [];
   #logger = new Logger('gRPCServer');
-  #messageHandlers = new Map<string, IMessageHandlerProps>();
+  #messageHandlers = new Map<string, TMessageHandlerFunc>();
 
   constructor(props: TOptions) {
     this.#options = props;
@@ -49,7 +46,7 @@ export class GrpcServer {
 
   public addHandler(
     pattern: ISubscribeParams & { isGrpc: boolean },
-    callback: IMessageHandlerProps,
+    callback: TMessageHandlerFunc,
     isEventHandler = false,
     _extras: Record<string, any> = {},
   ) {

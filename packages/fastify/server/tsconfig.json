@@ -1,13 +1,14 @@
 {
-  "extends": "@config/tsconfig/tsconfig.base.json",
+  "extends": "@alphacifer/tsconfig/esm",
   "compilerOptions": {
-    "outDir": "./lib",
+    "outDir": "lib",
+    "rootDir": "src"
   },
   "include": [
-    "./src"
+    "src"
   ],
   "exclude": [
-    "./lib",
-    "./node_modules"
+    "lib",
+    "node_modules"
   ]
 }

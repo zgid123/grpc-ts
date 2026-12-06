@@ -1,12 +1,12 @@
 export {
-  status,
-  Metadata,
-  GrpcTimestamp,
-  createMetadata,
   ChannelCredentials,
+  createMetadata,
   createSecureContext,
-  grpcTimestampToDate,
   dateToGrpcTimestamp,
+  GrpcTimestamp,
+  grpcTimestampToDate,
+  Metadata,
+  status,
 } from '@grpc.ts/core';
 
 export * from './decorators';

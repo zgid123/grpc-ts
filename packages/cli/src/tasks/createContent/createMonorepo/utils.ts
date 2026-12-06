@@ -1,6 +1,5 @@
-import { combine } from '../../../utils/stringUtils';
-
 import type { IMonorepoOutputProps } from '../../../interface';
+import { combine } from '../../../utils/stringUtils';
 
 export function createMonorepoRootDirPath(
   config: IMonorepoOutputProps,

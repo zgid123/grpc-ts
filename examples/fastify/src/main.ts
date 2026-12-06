@@ -1,10 +1,9 @@
-import detect from 'detect-port';
 import FastifyGrpcClient, { createMetadata } from '@grpc.ts/fastify-client';
 import FastifyGrpcServer, {
   dateToGrpcTimestamp,
 } from '@grpc.ts/fastify-server';
-
 import { fastify } from 'config/fastify';
+import detect from 'detect-port';
 
 import type {
   IExampleService,

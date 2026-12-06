@@ -1,4 +1,4 @@
-import { format as prettierFormat, type Options } from 'prettier';
+import { type Options, format as prettierFormat } from 'prettier';
 
 import { capitalize, combine } from '../../utils/stringUtils';
 
@@ -12,7 +12,9 @@ export function makeMessageInterface({
   messageName,
 }: IMakeMessageInterfaceParams): string {
   return combine(
-    { joinWith: '' },
+    {
+      joinWith: '',
+    },
     'I',
     packageName
       .split('.')

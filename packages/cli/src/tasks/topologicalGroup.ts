@@ -46,7 +46,7 @@ export function topologicalGroup(
 
       if (visitedAllDependencies) {
         result[level + 1] ||= [];
-        result[level + 1].push(protoDatumn);
+        (result[level + 1] as IProtoDataProps[]).push(protoDatumn);
         removedIndexes.push(i);
 
         visited[packageName || filePath] = {

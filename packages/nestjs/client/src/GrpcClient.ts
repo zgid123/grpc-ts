@@ -1,23 +1,28 @@
 import { createClients } from '@grpc.ts/client-commons';
+import type {
+  IGrpcClientListProps,
+  IGrpcClientProps,
+  ServiceClient,
+} from '@grpc.ts/core';
 import {
   Module,
-  type Provider,
-  type DynamicModule,
   type OnApplicationShutdown,
+  type ValueProvider,
 } from '@nestjs/common';
 
-import type {
-  IGrpcClientProps,
-  IGrpcClientListProps,
-} from '@grpc.ts/core/lib/interface';
-
 import { normalizePattern } from './utils';
+
+interface IGrpcClientModule {
+  module: typeof GrpcClient;
+  providers: ValueProvider<ServiceClient>[];
+  exports: ValueProvider<ServiceClient>[];
+}
 
 @Module({})
 export class GrpcClient {
   public static async register(
     options: IGrpcClientProps | IGrpcClientProps[],
-  ): Promise<DynamicModule> {
+  ): Promise<IGrpcClientModule> {
     const clients = await createClients(options);
 
     const providers = this._createProviders(clients);
@@ -29,8 +34,10 @@ export class GrpcClient {
     };
   }
 
-  protected static _createProviders(clients: IGrpcClientListProps): Provider[] {
-    return Object.entries(clients).reduce<Provider[]>(
+  protected static _createProviders(
+    clients: IGrpcClientListProps,
+  ): ValueProvider<ServiceClient>[] {
+    return Object.entries(clients).reduce<ValueProvider<ServiceClient>[]>(
       (result, [clientName, clientWrapper]) => {
         Object.entries(clientWrapper.getPackages()).forEach(
           ([packageName, serviceClientWrapper]) => {

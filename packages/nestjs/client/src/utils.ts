@@ -1,4 +1,4 @@
-import { IGrpcServiceProps } from './interface';
+import type { IGrpcServiceProps } from './interface';
 
 function combine(separator: string, ...data: string[]): string {
   return data.filter((s) => !!s).join(separator);

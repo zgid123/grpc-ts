@@ -1,13 +1,15 @@
 {
-  "extends": "@config/tsconfig/tsconfig.base.json",
+  "extends": "@alphacifer/tsconfig/nest",
   "compilerOptions": {
-    "outDir": "./lib",
+    "experimentalDecorators": true,
+    "outDir": "lib",
+    "rootDir": "src"
   },
   "include": [
-    "./src"
+    "src"
   ],
   "exclude": [
-    "./lib",
-    "./node_modules"
+    "lib",
+    "node_modules"
   ]
 }

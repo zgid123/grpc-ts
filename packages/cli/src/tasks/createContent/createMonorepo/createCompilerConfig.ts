@@ -1,13 +1,11 @@
-import { writeFile } from 'fs/promises';
-
+import { writeFile } from 'node:fs/promises';
 import type { Options as TsupOptions } from 'tsup';
 
+import type { IMonorepoOutputProps } from '../../../interface';
+import { mergeObj } from '../../../utils/objectUtils';
+import type { IGeneratedFilesProps } from '../interface';
 import { format } from '../utils';
 import { createMonorepoRootDirPath } from './utils';
-import { mergeObj } from '../../../utils/objectUtils';
-
-import type { IGeneratedFilesProps } from '../interface';
-import type { IMonorepoOutputProps } from '../../../interface';
 
 interface ICreateCompilerConfigParams {
   config: IMonorepoOutputProps;

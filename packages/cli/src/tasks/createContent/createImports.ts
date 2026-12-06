@@ -1,8 +1,7 @@
-import { makeMessageInterface } from './utils';
-import { combine } from '../../utils/stringUtils';
 import { mergeObj } from '../../utils/objectUtils';
-
+import { combine } from '../../utils/stringUtils';
 import type { ICachedPackageOutputsProps, TDependentTypes } from './interface';
+import { makeMessageInterface } from './utils';
 
 interface ICreateImportsParams {
   hasBanType: boolean;
@@ -57,7 +56,10 @@ function createImportDependentTypes(
 ): string {
   return Object.entries(dependentTypes).reduce(
     (content, [packageName, types]) => {
-      const output = cachedPackageOutputs[packageName].replace('.ts', '');
+      const output = (cachedPackageOutputs[packageName] as string).replace(
+        '.ts',
+        '',
+      );
 
       content += combine(
         'import type {',
