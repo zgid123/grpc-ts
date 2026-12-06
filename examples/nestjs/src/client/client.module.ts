@@ -1,5 +1,5 @@
-import { Module } from '@nestjs/common';
 import { GrpcClient } from '@grpc.ts/nestjs-client';
+import { Module } from '@nestjs/common';
 
 import { ClientController } from './client.controller';
 

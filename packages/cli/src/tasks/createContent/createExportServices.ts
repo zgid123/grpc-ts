@@ -1,8 +1,7 @@
-import { makeMessageInterface } from './utils';
-import { capitalize, toSnakeCase } from '../../utils/stringUtils';
-
-import type { ICachedTypesProps, TDependentTypes } from './interface';
 import type { IProtoDataProps, TNamespaceService } from '../../interface';
+import { capitalize, toSnakeCase } from '../../utils/stringUtils';
+import type { ICachedTypesProps, TDependentTypes } from './interface';
+import { makeMessageInterface } from './utils';
 
 interface ICreateExportServicesParams {
   services: TNamespaceService[];

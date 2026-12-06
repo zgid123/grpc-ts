@@ -1,6 +1,7 @@
 {
   "name": "@grpc.ts/cli",
   "version": "1.2.4",
+  "type": "module",
   "license": "MIT",
   "directories": {
     "lib": "lib"
@@ -20,34 +21,42 @@
     "type": "git",
     "url": "git+https://github.com/zgid123/grpc-ts"
   },
+  "publishConfig": {
+    "access": "public"
+  },
   "bin": {
     "gen-grpc-typing": "lib/run.cjs"
   },
   "main": "./lib/index.cjs",
   "module": "./lib/index.mjs",
-  "types": "./lib/index.d.ts",
+  "types": "./lib/index.d.cts",
   "exports": {
     ".": {
-      "import": "./lib/index.mjs",
-      "require": "./lib/index.cjs",
-      "types": "./lib/index.d.ts"
+      "import": {
+        "types": "./lib/index.d.mts",
+        "default": "./lib/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
     }
   },
   "scripts": {
     "prepublish": "pnpm build",
-    "build": "rollup --config rollup.config.ts --configPlugin typescript"
+    "build": "tsdown",
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@grpc.ts/core": "workspace:*",
-    "glob": "^11.0.1",
-    "prettier": "^3.5.1",
-    "protobufjs": "^7.4.0",
-    "ts-node": "^10.9.2"
+    "glob": "11.0.1",
+    "protobufjs": "7.4.0",
+    "ts-node": "10.9.2",
+    "tsup": "8.3.6",
+    "prettier": "3.5.1"
   },
   "devDependencies": {
-    "@types/glob": "^8.1.0",
-    "@types/node": "^22.13.4",
-    "@types/prettier": "^3.0.0",
-    "tsup": "^8.3.6"
+    "@types/glob": "8.1.0",
+    "@types/node": "22.13.4"
   }
 }

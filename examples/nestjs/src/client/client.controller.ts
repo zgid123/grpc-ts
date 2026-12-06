@@ -1,14 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Controller, Get } from '@nestjs/common';
+
 import {
-  GrpcService,
   createMetadata,
   dateToGrpcTimestamp,
+  GrpcService,
 } from '@grpc.ts/nestjs-client';
+import { Controller, Get } from '@nestjs/common';
 
-import type { IExampleService } from '../../protobufTypings/example3.interface';
 import type { IExampleService as IAService } from '../../protobufTypings/example.interface';
 import type { IExampleService as IEx2Service } from '../../protobufTypings/example2.interface';
+import type { IExampleService } from '../../protobufTypings/example3.interface';
 
 @Controller('/client')
 export class ClientController {

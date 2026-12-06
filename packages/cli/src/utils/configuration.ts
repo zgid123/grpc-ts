@@ -1,5 +1,5 @@
-import { register } from 'ts-node';
 import { cwd } from 'node:process';
+import { register } from 'ts-node';
 
 import type { IConfigProps, TConfigParams } from '../interface';
 

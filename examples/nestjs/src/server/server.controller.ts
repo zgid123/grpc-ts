@@ -1,14 +1,14 @@
-import { Controller } from '@nestjs/common';
 import {
-  status,
-  StatusBuilder,
-  GrpcUnaryMethod,
   dateToGrpcTimestamp,
+  GrpcUnaryMethod,
   type Metadata,
-  type ServiceError,
-  type TUnaryCallback,
   type ServerUnaryCall,
+  type ServiceError,
+  StatusBuilder,
+  status,
+  type TUnaryCallback,
 } from '@grpc.ts/nestjs-server';
+import { Controller } from '@nestjs/common';
 
 import type {
   IGetMessageResponse,
@@ -25,7 +25,7 @@ export class ServerController {
     metadata: Metadata,
     call: ServerUnaryCall<unknown, unknown>,
     callback: TUnaryCallback<unknown>,
-  ): Promise<IGetMessageResponse | void> {
+  ): Promise<void> {
     console.log('request', request);
     console.log('metadata', metadata);
     console.log('call', call);

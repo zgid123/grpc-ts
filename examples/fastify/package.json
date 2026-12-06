@@ -11,16 +11,16 @@
   "dependencies": {
     "@grpc.ts/fastify-client": "workspace:*",
     "@grpc.ts/fastify-server": "workspace:*",
-    "detect-port": "^2.1.0",
-    "fastify": "^5.2.1",
-    "vite": "^6.1.0"
+    "detect-port": "2.1.0",
+    "fastify": "5.2.1",
+    "vite": "6.1.0"
   },
   "devDependencies": {
-    "@fastify/vite": "^7.0.1",
+    "@fastify/vite": "7.0.1",
     "@grpc.ts/cli": "workspace:*",
-    "@grpc.ts/core": "workspace:^",
-    "@types/detect-port": "^1.3.5",
-    "fastify-cli": "^7.3.0",
-    "vite-node": "^3.0.5"
+    "@grpc.ts/core": "workspace:*",
+    "@types/detect-port": "1.3.5",
+    "fastify-cli": "7.3.0",
+    "vite-node": "3.0.5"
   }
 }

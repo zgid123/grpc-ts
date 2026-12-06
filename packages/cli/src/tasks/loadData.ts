@@ -1,16 +1,17 @@
-import { glob } from 'glob';
-import { resolve } from 'path';
-import { load } from 'protobufjs';
+import { resolve } from 'node:path';
 import { cwd } from 'node:process';
-
-import { parse } from '../utils/parsers';
-import { group, wrapArray } from '../utils/arrayUtils';
+import { glob } from 'glob';
+import protobuf from 'protobufjs';
 
 import type {
-  TConfigParams,
   IProtoDataProps,
+  TConfigParams,
   TParseNamespaceReturn,
 } from '../interface';
+import { group, wrapArray } from '../utils/arrayUtils';
+import { parse } from '../utils/parsers';
+
+const { load } = protobuf;
 
 export async function loadData(
   config: TConfigParams,
@@ -60,8 +61,8 @@ function parseProtoData(data: TParseNamespaceReturn[]): TParseProtoDataReturn {
 
   let index = 0;
   const len = data.length - 1;
-  const last = data[data.length - 1][1];
-  const firstElement = data[0];
+  const last = (data[data.length - 1] as TParseNamespaceReturn)[1];
+  const firstElement = data[0] as TParseNamespaceReturn;
 
   if (last.enums.length || last.messages.length || last.services.length) {
     Object.assign(result, {
@@ -79,7 +80,7 @@ function parseProtoData(data: TParseNamespaceReturn[]): TParseProtoDataReturn {
   }
 
   for (index; index < len; index++) {
-    const element = data[index];
+    const element = data[index] as TParseNamespaceReturn;
     result.noDependency = false;
     result.dependencies[element[0]] = element[1];
   }

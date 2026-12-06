@@ -41,8 +41,8 @@ Default output will be `protobufTypings`. Change `output` option to specify the 
 
 # TODO
 
-[ x ] Support generate typing as monorepo project
+[x] Support generate typing as monorepo project
 
-[ ] Support `rollup` engine for monorepo config
+[] Support `rollup` engine for monorepo config
 
-[ ] Read prettier config from project
+[] Read prettier config from project

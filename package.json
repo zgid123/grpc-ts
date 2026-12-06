@@ -4,7 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "husky install",
     "preinstall": "npx only-allow pnpm",
     "clear": "pnpm -r exec rimraf node_modules dist .turbo lib && pnpm rimraf node_modules .turbo",
     "update-packages": "pnpm update -i -r --latest",
@@ -30,32 +29,27 @@
     "url": "git@github.com:zgid123/grpc-ts.git"
   },
   "license": "MIT",
-  "packageManager": "pnpm@9.12.2",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.14.0",
+      "onFail": "download"
+    }
+  },
   "devDependencies": {
-    "@config/tsconfig": "workspace:^",
-    "@eslint/js": "^9.20.0",
-    "@rollup/plugin-commonjs": "^28.0.2",
-    "@rollup/plugin-json": "^6.1.0",
-    "@rollup/plugin-node-resolve": "^16.0.0",
-    "@rollup/plugin-typescript": "^12.1.2",
-    "@types/eslint__js": "^8.42.3",
-    "@typescript-eslint/eslint-plugin": "^8.24.0",
-    "@typescript-eslint/parser": "^8.24.0",
-    "eslint": "^9.20.1",
-    "eslint-config-prettier": "^10.0.1",
-    "eslint-plugin-prettier": "^5.2.3",
-    "globals": "^15.15.0",
-    "husky": "^9.1.7",
-    "lint-staged": "^15.4.3",
-    "prettier": "^3.5.1",
-    "rimraf": "^6.0.1",
-    "rollup": "^4.34.7",
-    "turbo": "^2.4.2",
-    "typescript": "^5.7.3",
-    "typescript-eslint": "^8.24.0",
-    "vitepress": "^1.6.3"
+    "@alphacifer/biome": "^0.0.12",
+    "@alphacifer/lefthook": "^0.0.2",
+    "@alphacifer/tsconfig": "^0.0.16",
+    "@biomejs/biome": "2.6.3",
+    "lefthook": "2.2.2",
+    "rimraf": "6.1.3",
+    "tsdown": "0.23.2",
+    "turbo": "2.11.10",
+    "typescript": "7.1.1-rc",
+    "vitepress": "1.6.4",
+    "vitest": "5.0.5"
   },
   "dependencies": {
-    "tslib": "^2.8.1"
+    "tslib": "2.8.1"
   }
 }

@@ -1,7 +1,6 @@
-import { camelize, lowerFirstChar } from '../../utils/stringUtils';
-
-import type { ICachedEnumsProps } from './interface';
 import type { TNamespaceEnum } from '../../interface';
+import { camelize, lowerFirstChar } from '../../utils/stringUtils';
+import type { ICachedEnumsProps } from './interface';
 
 export function createExportEnums(
   enums: TNamespaceEnum[],

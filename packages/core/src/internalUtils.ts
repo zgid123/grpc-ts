@@ -1,22 +1,22 @@
-import { promisify } from 'util';
+import { promisify } from 'node:util';
+import {
+  type ChannelCredentials,
+  type ChannelOptions,
+  type GrpcObject,
+  loadPackageDefinition,
+  type ServiceClientConstructor,
+} from '@grpc/grpc-js';
 import { CompressionAlgorithms } from '@grpc/grpc-js/build/src/compression-algorithms';
 import {
   load,
   type Options,
   type ProtobufTypeDefinition,
 } from '@grpc/proto-loader';
-import {
-  loadPackageDefinition,
-  type GrpcObject,
-  type ChannelOptions,
-  type ChannelCredentials,
-  type ServiceClientConstructor,
-} from '@grpc/grpc-js';
 
 import type {
-  IPackageProps,
-  IClientsProps,
   IChannelOptionsProps,
+  IClientsProps,
+  IPackageProps,
   TCompressionAlgorithms,
 } from './interface';
 
@@ -84,9 +84,9 @@ interface IPackageDefProps {
 
 export function isGrpcService(obj: unknown): obj is ServiceClientConstructor {
   return (
-    typeof obj == 'function' &&
-    Object.prototype.hasOwnProperty.call(obj, 'service') &&
-    Object.prototype.hasOwnProperty.call(obj, 'serviceName')
+    typeof obj === 'function' &&
+    Object.hasOwn(obj, 'service') &&
+    Object.hasOwn(obj, 'serviceName')
   );
 }
 
@@ -109,7 +109,7 @@ export async function loadPackage({
   return packageDefinitions.reduce<IPackageDefProps>(
     (result, packageDef, index) => {
       const packageObject = loadPackageDefinition(packageDef);
-      const { packageName = '' } = packages[index];
+      const { packageName = '' } = packages[index] as IPackageProps;
       const rawPackage = extractPackage(packageObject, packageName);
       const packageServices: IPackageServiceProps = {
         ...result[packageName],
@@ -162,7 +162,11 @@ export function makeServiceClients({
         );
 
         methodNames.forEach((methodName) => {
-          client[methodName] = promisify(client[methodName].bind(client));
+          client[methodName] = promisify(
+            (client[methodName] as NonNullable<(typeof client)[string]>).bind(
+              client,
+            ),
+          );
         });
 
         return services;

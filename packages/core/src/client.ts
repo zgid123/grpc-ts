@@ -1,12 +1,11 @@
 import { credentials } from '@grpc/grpc-js';
 
-import { loadPackage, makeServiceClients } from './internalUtils';
-
 import type {
   IClientProps,
-  TGetServiceFunc,
   IGrpcClientWrapperProps,
+  TGetServiceFunc,
 } from './interface';
+import { loadPackage, makeServiceClients } from './internalUtils';
 
 export async function createClient({
   url,

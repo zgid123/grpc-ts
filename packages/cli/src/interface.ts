@@ -61,6 +61,6 @@ export interface IProtoDataProps {
   packageName: string;
   noDependency: boolean;
   data: INamespaceDataProps;
-  ownedMessages: Record<string, string>;
+  ownedMessages: Record<string, TNamespaceMessage>;
   dependencies: Record<string, INamespaceDataProps>;
 }

@@ -24,23 +24,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Install pnpm
-        uses: pnpm/action-setup@v2.2.4
-        id: pnpm-install
-        with:
-          version: latest
-          run_install: false
-
-      - name: Setup Node
-        uses: actions/setup-node@v3
-        with:
-          node-version: 20.3.1
+      - name: Prepare Node.js and pnpm
+        uses: zgid123/alpha-dx/gh-actions/preparation/nodejs@main
 
       - name: Setup Pages
         uses: actions/configure-pages@v3
-
-      - name: Install dependencies
-        run: pnpm install
 
       - name: Build with VitePress
         run: |

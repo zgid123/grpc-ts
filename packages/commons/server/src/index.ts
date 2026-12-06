@@ -1,9 +1,5 @@
+import type { IGrpcServerListProps, IGrpcServerProps } from '@grpc.ts/core';
 import { createServer } from '@grpc.ts/core';
-
-import type {
-  IGrpcServerProps,
-  IGrpcServerListProps,
-} from '@grpc.ts/core/lib/interface';
 
 export async function createServers(
   options: IGrpcServerProps | IGrpcServerProps[],

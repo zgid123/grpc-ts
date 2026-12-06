@@ -1,34 +1,38 @@
-import fp from 'fastify-plugin';
-import { createServers } from '@grpc.ts/server-commons';
-
-import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import type {
-  IGrpcServerProps,
+  IAddUnaryHandlerOptionsProps,
   IGrpcServerListProps,
-} from '@grpc.ts/core/lib/interface';
+  IGrpcServerProps,
+  Server,
+  TUnaryHandlerFunc,
+} from '@grpc.ts/core';
+import { createServers } from '@grpc.ts/server-commons';
+import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
+import fp from 'fastify-plugin';
 
 import type { TGetServerFunc } from './interface';
 
 export {
-  createServer,
-  GrpcTimestamp,
-  StatusBuilder,
   createMetadata,
-  ServerCredentials,
   createSecureContext,
+  createServer,
   dateToGrpcTimestamp,
+  GrpcTimestamp,
   grpcTimestampToDate,
-  type Timestamp,
-  type StatusObject,
-  type ServiceError,
-  type TUnaryCallback,
+  ServerCredentials,
   type ServerUnaryCall,
+  type ServiceError,
+  StatusBuilder,
+  type StatusObject,
+  type Timestamp,
+  type TUnaryCallback,
 } from '@grpc.ts/core';
 
 let grpcServerList: IGrpcServerListProps = {};
 
 const getServer: TGetServerFunc = (serverName = '') => {
-  return grpcServerList[serverName];
+  return grpcServerList[serverName] as NonNullable<
+    IGrpcServerListProps[string]
+  >;
 };
 
 const grpcServer: FastifyPluginAsync<IGrpcServerProps> = async (
@@ -37,7 +41,7 @@ const grpcServer: FastifyPluginAsync<IGrpcServerProps> = async (
 ) => {
   if (!fastify.hasDecorator('grpcServer')) {
     fastify.decorate('grpcServer', {
-      getServer,
+      getServer: getServer as FastifyInstance['grpcServer']['getServer'],
     });
   }
 
@@ -61,3 +65,19 @@ export default fp(grpcServer, {
   fastify: '>=3',
   name: '@grpc.ts/fastify-server',
 });
+
+declare module 'fastify' {
+  export interface FastifyInstance {
+    grpcServer: {
+      getServer: (serverName?: string) => {
+        server: Server;
+        addUnaryHandler: <TRequest = unknown>(
+          serviceName: string,
+          rpcName: string,
+          impl: TUnaryHandlerFunc<TRequest>,
+          options?: IAddUnaryHandlerOptionsProps,
+        ) => void;
+      };
+    };
+  }
+}
