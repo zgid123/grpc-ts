@@ -8,6 +8,9 @@
     "clear": "pnpm -r exec rimraf node_modules dist .turbo lib && pnpm rimraf node_modules .turbo",
     "update-packages": "pnpm update -i -r --latest",
     "build": "turbo run build --filter=!@examples/*",
+    "set-release": "changeset",
+    "version-packages": "changeset version && pnpm install --lockfile-only",
+    "release": "pnpm build && changeset publish",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs"
@@ -41,6 +44,8 @@
     "@alphacifer/lefthook": "^0.0.2",
     "@alphacifer/tsconfig": "^0.0.16",
     "@biomejs/biome": "2.6.3",
+    "@changesets/changelog-github": "1.0.1",
+    "@changesets/cli": "3.0.3",
     "lefthook": "2.2.2",
     "rimraf": "6.1.3",
     "tsdown": "0.23.2",

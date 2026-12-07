@@ -13,3 +13,8 @@ gRPC Library for Javascript project.
 - [nestjs-client](packages/nestjs/client/README.md)
 
 - [nestjs-server](packages/nestjs/server/README.md)
+
+# Releasing
+
+Run `pnpm set-release` and commit the generated changeset with package changes.
+The release workflow opens a version PR and publishes packages after it is merged.

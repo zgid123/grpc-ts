@@ -1,6 +1,6 @@
 {
   "name": "@grpc.ts/server-commons",
-  "version": "1.0.0",
+  "private": true,
   "type": "module",
   "license": "MIT",
   "directories": {
@@ -11,9 +11,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/zgid123/grpc-ts"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "main": "./lib/index.cjs",
   "module": "./lib/index.mjs",
