@@ -1,27 +1,63 @@
-/** biome-ignore-all lint/style/useNamingConvention: ignore */
+/** biome-ignore-all lint/style/useNamingConvention: generated names */
 import { stripTypeScriptTypes } from 'node:module';
-import { describe, expect, it, suite } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import type { IMessageProps } from '../../../interface';
 import { createExportEnums } from '../../../tasks/createContent/createExportEnums';
 import { createExportMessages } from '../../../tasks/createContent/createExportMessages';
 import { createExportPackageName } from '../../../tasks/createContent/createExportPackageName';
 import { createExportServices } from '../../../tasks/createContent/createExportServices';
 import { createImports } from '../../../tasks/createContent/createImports';
-import { format } from '../../../utils/formatter';
+import type { TSymbolIndex } from '../../../tasks/createContent/interface';
 
-function messageField(type: string): IMessageProps {
-  return {
-    name: 'value',
-    type,
-    optional: false,
-  };
-}
+const symbols: TSymbolIndex = new Map([
+  [
+    'example.Request',
+    {
+      filePath: 'main.proto',
+      packageName: 'example',
+      name: 'Request',
+      kind: 'message',
+    },
+  ],
+  [
+    'example.Response',
+    {
+      filePath: 'main.proto',
+      packageName: 'example',
+      name: 'Response',
+      kind: 'message',
+    },
+  ],
+  [
+    'shared.Item',
+    {
+      filePath: 'shared.proto',
+      packageName: 'shared',
+      name: 'Item',
+      kind: 'message',
+    },
+  ],
+  [
+    'example.Status',
+    {
+      filePath: 'main.proto',
+      packageName: 'example',
+      name: 'Status',
+      kind: 'enum',
+    },
+  ],
+]);
+const context = {
+  filePath: 'main.proto',
+  packageName: 'example',
+  symbols,
+  external: ['external'],
+};
 
-describe('#createExportEnums', () => {
-  suite('when enum names use separators', () => {
-    it('generates usable forward and reverse mappings', async () => {
-      const [content, cache] = createExportEnums([
+describe('enum declarations', () => {
+  it('preserves forward and reverse mappings', async () => {
+    const content = createExportEnums({
+      enums: [
         [
           'Status',
           [
@@ -31,37 +67,35 @@ describe('#createExportEnums', () => {
             },
           ],
         ],
-      ]);
-      const javascript = stripTypeScriptTypes(content);
-
-      const exports = await import(
-        `data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`
-      );
-
-      expect(exports.status).toEqual({
-        nOTREADY: 0,
-        rEADY: 2,
-      });
-      expect(exports.statusMapper).toEqual({
-        0: 'nOTREADY',
-        2: 'rEADY',
-      });
-      expect(cache).toEqual({
-        Status: true,
-      });
-      expect(content).toContain('export type TStatus');
+      ],
     });
+    const javascript = stripTypeScriptTypes(content);
+    const exports = await import(
+      `data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`
+    );
+
+    expect(exports.status).toEqual({
+      nOTREADY: 0,
+      rEADY: 2,
+    });
+    expect(exports.statusMapper).toEqual({
+      0: 'nOTREADY',
+      2: 'rEADY',
+    });
+    expect(content).toContain('export type TStatus');
   });
 
-  suite('when there are no enums', () => {
-    it('returns no declarations or cached names', () => {
-      expect(createExportEnums([])).toEqual(['', {}]);
-    });
+  it('omits empty declarations', () => {
+    expect(
+      createExportEnums({
+        enums: [],
+      }),
+    ).toBe('');
   });
 });
 
-describe('#createExportMessages', () => {
-  for (const type of [
+describe('message declarations', () => {
+  const numeric = [
     'double',
     'float',
     'int32',
@@ -74,210 +108,171 @@ describe('#createExportMessages', () => {
     'fixed64',
     'sfixed32',
     'sfixed64',
-  ]) {
-    suite(`when a field has numeric protobuf type ${type}`, () => {
-      it('emits a number property', () => {
-        const [content] = createExportMessages({
-          messages: [['Request', [messageField(type)]]],
-          cachedEnums: {},
-          cachedTypes: {},
-          ownedMessages: {},
-        });
-
-        expect(content).toContain('value: number;');
-      });
-    });
-  }
+  ];
 
   for (const [type, expected] of [
+    ...numeric.map((type) => {
+      return [type, 'number'];
+    }),
     ['bool', 'boolean'],
     ['bytes', 'number[]'],
     ['string', 'string'],
-    ['Unknown', 'IUnknown'],
     ['external.Unknown', 'unknown'],
+    ['example.Request', 'IRequest'],
+    ['example.Status', 'number'],
+    ['google.protobuf.Timestamp', 'GrpcTimestamp'],
   ]) {
-    suite(`when a field has type ${type}`, () => {
-      it('preserves the TypeScript representation', () => {
-        const [content] = createExportMessages({
-          messages: [['Request', [messageField(type as string)]]],
-          cachedEnums: {},
-          cachedTypes: {},
-          ownedMessages: {},
-        });
-
-        expect(content).toContain(`value: ${expected};`);
-      });
-    });
-  }
-
-  suite('when fields include timestamps, enums, local and imported messages', () => {
-    it('tracks imports and preserves optional repeated fields', () => {
-      const fields = [
-        'google.protobuf.Timestamp',
-        'Status',
-        'Item',
-        'shared.Item',
-      ].map((type, index) => {
-        return {
-          ...messageField(type),
-          name: `field${index}`,
-        };
-      });
-      const [content, hasTimestamp, dependencies] = createExportMessages({
+    it(`renders ${type} as ${expected}`, () => {
+      const result = createExportMessages({
+        ...context,
         messages: [
           [
             'Request',
             [
-              ...fields,
               {
-                name: 'items',
-                type: 'string',
-                optional: true,
-                rule: 'repeated',
+                name: 'value',
+                type: type as string,
+                optional: false,
               },
             ],
           ],
         ],
-        cachedEnums: {
-          Status: true,
-        },
-        cachedTypes: {
-          'shared.Item': {
-            filePath: 'shared.proto',
-            packageName: 'shared',
-            messageName: 'Item',
-          },
-        },
-        ownedMessages: {
-          Item: ['Item', []],
-        },
       });
 
-      expect(content).toContain('field0: GrpcTimestamp;');
-      expect(content).toContain('field1: number;');
-      expect(content).toContain('field2: IItem;');
-      expect(content).toContain('field3: ISharedItem;');
-      expect(content).toContain('items?: string[];');
-      expect(hasTimestamp).toBe(true);
-      expect(dependencies).toEqual({
-        shared: ['Item'],
-      });
+      expect(result.content).toContain(`value: ${expected};`);
     });
+  }
+
+  it('tracks the owning file of an imported repeated message', () => {
+    const result = createExportMessages({
+      ...context,
+      messages: [
+        [
+          'Request',
+          [
+            {
+              name: 'items',
+              type: 'shared.Item',
+              optional: true,
+              rule: 'repeated',
+            },
+          ],
+        ],
+      ],
+    });
+
+    expect(result.content).toContain('items?: ISharedItem[];');
+    expect(result.imports).toEqual([
+      {
+        filePath: 'shared.proto',
+        name: 'IItem',
+        alias: 'ISharedItem',
+      },
+    ]);
+  });
+
+  it('reports an unresolved declaration instead of inventing an interface', () => {
+    expect(() =>
+      createExportMessages({
+        ...context,
+        messages: [
+          [
+            'Request',
+            [
+              {
+                name: 'value',
+                type: 'missing.Item',
+                optional: false,
+              },
+            ],
+          ],
+        ],
+      }),
+    ).toThrow('Cannot resolve type "missing.Item"');
   });
 });
 
-describe('#createExportServices', () => {
+describe('service declarations', () => {
   for (const [requestType, expected, empty] of [
     ['Request', 'IRequest', false],
     ['google.protobuf.Empty', '{}', true],
-    ['unknown.Request', 'unknown', false],
-    ['shared.Request', 'ISharedRequest', false],
+    ['external.Request', 'unknown', false],
+    ['shared.Item', 'ISharedItem', false],
   ] as const) {
-    suite(`when an RPC uses ${requestType}`, () => {
-      it('generates both RPC name spellings and the expected request type', () => {
-        const [content, hasEmpty, dependencies] = createExportServices({
-          services: [
+    it(`resolves RPC request ${requestType}`, () => {
+      const result = createExportServices({
+        ...context,
+        services: [
+          [
+            'EchoService',
             [
-              'EchoService',
-              [
-                {
-                  name: 'SendMessage',
-                  requestType,
-                  responseType: 'Response',
-                },
-              ],
+              {
+                name: 'SendMessage',
+                requestType,
+                responseType: 'Response',
+              },
             ],
           ],
-          cachedTypes: {
-            'shared.Request': {
-              filePath: 'shared.proto',
-              packageName: 'shared',
-              messageName: 'Request',
-            },
-          },
-          ownedMessages: {
-            Request: ['Request', []],
-          },
-        });
-
-        expect(content).toContain("ECHO_SERVICE = 'EchoService'");
-        expect(content).toContain(
-          `SendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
-        );
-        expect(content).toContain(
-          `sendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
-        );
-        expect(hasEmpty).toBe(empty);
-        expect(dependencies).toEqual(
-          requestType === 'shared.Request'
-            ? {
-                shared: ['Request'],
-              }
-            : {},
-        );
+        ],
       });
+
+      expect(result.content).toContain("ECHO_SERVICE = 'EchoService'");
+      expect(result.content).toContain(
+        `SendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
+      );
+      expect(result.content).toContain(
+        `sendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
+      );
+      expect(result.hasBanType).toBe(empty);
     });
   }
 });
 
-describe('#createImports', () => {
-  suite('when services use timestamp and external message types', () => {
-    it('generates valid aliased imports from flat output files', async () => {
-      const content = createImports({
-        hasBanType: true,
-        hasService: true,
-        hasGrpcTimestamp: true,
-        messageDependentTypes: {
-          shared: ['Message'],
+describe('imports', () => {
+  it('imports cross-file messages without services or timestamps', () => {
+    const content = createImports({
+      outputPath: 'main.interface',
+      hasBanType: false,
+      hasService: false,
+      hasUnaryMethod: false,
+      hasGrpcTimestamp: false,
+      imports: [
+        {
+          filePath: 'shared.proto',
+          name: 'IItem',
+          alias: 'ISharedItem',
         },
-        serviceDependentTypes: {
-          shared: ['Request'],
-        },
-        cachedPackageOutputs: {
-          shared: 'shared.interface.ts',
-        },
-      });
-      const formatted = await format({
-        content,
-        filePath: 'generated.ts',
-      });
-
-      expect(formatted).toContain('Metadata, GrpcTimestamp, ServiceClient');
-      expect(formatted).toContain('IMessage as ISharedMessage');
-      expect(formatted).toContain('IRequest as ISharedRequest');
-      expect(formatted).toContain("from './shared.interface'");
-      expect(formatted).toContain('eslint-disable');
+      ],
+      outputPaths: new Map([['shared.proto', 'shared.interface']]),
+      streamImports: [],
     });
+
+    expect(content).toBe(
+      "import type { IItem as ISharedItem } from './shared.interface';",
+    );
   });
 
-  suite('when a message-only file has neither services nor timestamps', () => {
-    it('preserves the existing empty imports behavior', () => {
-      expect(
-        createImports({
-          hasBanType: false,
-          hasService: false,
-          hasGrpcTimestamp: false,
-          messageDependentTypes: {},
-          serviceDependentTypes: {},
-          cachedPackageOutputs: {},
-        }),
-      ).toBe('');
-    });
+  it('omits unused imports', () => {
+    expect(
+      createImports({
+        outputPath: 'main.interface',
+        hasBanType: false,
+        hasService: false,
+        hasUnaryMethod: false,
+        hasGrpcTimestamp: false,
+        imports: [],
+        outputPaths: new Map(),
+        streamImports: [],
+      }),
+    ).toBe('');
   });
 });
 
-describe('#createExportPackageName', () => {
-  suite('when a package is named', () => {
-    it('exports the exact protobuf package name', () => {
-      expect(createExportPackageName('example.v1')).toBe(
-        "export const PACKAGE_NAME = 'example.v1'\n\n",
-      );
-    });
-  });
-
-  suite('when the package is anonymous', () => {
-    it('omits the package constant', () => {
-      expect(createExportPackageName('')).toBe('');
-    });
+describe('package name declarations', () => {
+  it('exports the exact package name and omits anonymous packages', () => {
+    expect(createExportPackageName('example.v1')).toBe(
+      "export const PACKAGE_NAME = 'example.v1'\n\n",
+    );
+    expect(createExportPackageName('')).toBe('');
   });
 });

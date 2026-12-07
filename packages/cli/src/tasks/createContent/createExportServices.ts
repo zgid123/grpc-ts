@@ -1,22 +1,35 @@
-import type { IProtoDataProps, TNamespaceService } from '../../interface';
-import { capitalize, toSnakeCase } from '../../utils/stringUtils';
-import type { ICachedTypesProps, TDependentTypes } from './interface';
-import { makeMessageInterface } from './utils';
+import type { TNamespaceService } from '../../interface';
+import { toSnakeCase } from '../../utils/stringUtils';
+import type { ITypeImport, TSymbolIndex } from './interface';
+import { resolveType } from './resolveType';
 
 interface ICreateExportServicesParams {
+  filePath: string;
+  packageName: string;
   services: TNamespaceService[];
-  cachedTypes: ICachedTypesProps;
-  ownedMessages: IProtoDataProps['ownedMessages'];
+  symbols: TSymbolIndex;
+  external: string[];
+}
+
+interface IServiceOutput {
+  content: string;
+  hasBanType: boolean;
+  hasGrpcTimestamp: boolean;
+  imports: ITypeImport[];
+  streamImports: string[];
 }
 
 export function createExportServices({
+  filePath,
+  packageName,
   services,
-  cachedTypes,
-  ownedMessages,
-}: ICreateExportServicesParams): [string, boolean, TDependentTypes, string[]] {
-  const dependentTypes: TDependentTypes = {};
+  symbols,
+  external,
+}: ICreateExportServicesParams): IServiceOutput {
+  const imports: ITypeImport[] = [];
   const streamImports = new Set<string>();
   let hasBanType = false;
+  let hasGrpcTimestamp = false;
 
   const fileContent = services.reduce((content, service) => {
     const [serviceName, methods] = service;
@@ -26,20 +39,23 @@ export function createExportServices({
         result,
         { name, requestType, responseType, requestStream, responseStream },
       ) => {
-        const [tsType, packageName, packageMessage] = lookupType(
-          requestType,
-          cachedTypes,
-          ownedMessages,
-        );
-        const [resolvedResponse, responsePackage, responseMessage] = lookupType(
-          responseType,
-          cachedTypes,
-          ownedMessages,
-        );
-        const response =
-          resolvedResponse === 'unknown'
-            ? `I${responseType}`
-            : resolvedResponse;
+        const request = resolveType({
+          type: requestType,
+          filePath,
+          packageName,
+          symbols,
+          external,
+        });
+        const resultType = resolveType({
+          type: responseType,
+          filePath,
+          packageName,
+          symbols,
+          external,
+        });
+        const tsType = request.type;
+        const response = resultType.type;
+        hasGrpcTimestamp ||= request.timestamp || resultType.timestamp;
         let signatures = [
           `(params: ${tsType}, metadata?: Metadata): Promise<${response}>;`,
         ];
@@ -74,19 +90,11 @@ export function createExportServices({
           }
         }
 
-        if (tsType === '{}' || response === '{}') {
-          hasBanType = true;
-        }
+        hasBanType ||= request.empty || resultType.empty;
 
-        for (const [pkg, message] of [
-          [packageName, packageMessage],
-          [responsePackage, responseMessage],
-        ]) {
-          if (pkg && message) {
-            dependentTypes[pkg] ||= [];
-            if (!dependentTypes[pkg].includes(message)) {
-              dependentTypes[pkg].push(message);
-            }
+        for (const resolved of [request, resultType]) {
+          if (resolved.dependency) {
+            imports.push(resolved.dependency);
           }
         }
 
@@ -114,34 +122,11 @@ export function createExportServices({
     return content;
   }, '');
 
-  return [fileContent, hasBanType, dependentTypes, [...streamImports]];
-}
-
-function lookupType(
-  requestType: string,
-  cachedTypes: ICachedTypesProps,
-  ownedMessages: IProtoDataProps['ownedMessages'],
-): [string] | [string, string, string] {
-  if (ownedMessages[requestType]) {
-    return [`I${capitalize(requestType)}`];
-  }
-
-  if (requestType === 'google.protobuf.Empty') {
-    return ['{}'];
-  }
-
-  if (cachedTypes[requestType]) {
-    const { messageName, packageName } = cachedTypes[requestType];
-
-    return [
-      makeMessageInterface({
-        packageName,
-        messageName,
-      }),
-      packageName,
-      messageName,
-    ];
-  }
-
-  return ['unknown'];
+  return {
+    content: fileContent,
+    hasBanType,
+    hasGrpcTimestamp,
+    imports,
+    streamImports: [...streamImports],
+  };
 }

@@ -1,16 +1,15 @@
 import type { TNamespaceEnum } from '../../interface';
 import { camelize, lowerFirstChar } from '../../utils/stringUtils';
-import type { ICachedEnumsProps } from './interface';
 
-export function createExportEnums(
-  enums: TNamespaceEnum[],
-): [string, ICachedEnumsProps] {
+interface ICreateExportEnumsParams {
+  enums: TNamespaceEnum[];
+}
+
+export function createExportEnums({ enums }: ICreateExportEnumsParams): string {
   let content = '';
-  const cachedEnums: ICachedEnumsProps = {};
 
   enums.forEach((enu) => {
     const [enumName, values] = enu;
-    cachedEnums[enumName] = true;
 
     const valuesAsStrings = values.reduce<[string, string, string]>(
       (result, vals) => {
@@ -42,5 +41,5 @@ export function createExportEnums(
     `;
   });
 
-  return [content, cachedEnums];
+  return content;
 }

@@ -24,6 +24,7 @@ export interface IMonorepoOutputProps {
 }
 
 export interface IConfigProps {
+  src?: string;
   output?: string;
   buildDir?: string;
   external?: string[];
@@ -65,15 +66,12 @@ export type TParseNamespaceReturn = [string, INamespaceDataProps];
 
 export type TConfigParams = Omit<
   Required<IConfigProps>,
-  'monorepo' | 'buildDir' | 'formatter'
+  'monorepo' | 'buildDir' | 'formatter' | 'src'
 > &
-  Pick<IConfigProps, 'monorepo' | 'buildDir' | 'formatter'>;
+  Pick<IConfigProps, 'monorepo' | 'buildDir' | 'formatter' | 'src'>;
 
 export interface IProtoDataProps {
   filePath: string;
   packageName: string;
-  noDependency: boolean;
   data: INamespaceDataProps;
-  ownedMessages: Record<string, TNamespaceMessage>;
-  dependencies: Record<string, INamespaceDataProps>;
 }

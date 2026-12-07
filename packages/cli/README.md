@@ -41,6 +41,39 @@ Default output will be `protobufTypings`. Change `output` option to specify the 
 
 The CLI loads `grpc-cli.ts` with [jiti](https://github.com/unjs/jiti), including imports from other TypeScript files. Configuration is transpiled without type-checking; use your project's TypeScript checks to validate it.
 
+The CLI looks for `grpc-cli.ts` in the current working directory:
+
+- If the file is missing, it uses the defaults (`paths: []`), generates no files, and exits successfully.
+- If the file exists but contains invalid syntax, throws an error, or imports a missing module, generation stops and exits with code `1`.
+- File access errors, such as permission errors, also stop generation with code `1`.
+
+Only a missing configuration file is ignored. Errors in an existing configuration are reported instead of silently falling back to defaults.
+
+Include the proto files that own referenced types in `paths`, or mark their namespaces as `external`. The generator resolves all selected declarations before rendering, so input order does not matter and files can share a protobuf package or reference one another. Unresolved non-external types are reported instead of generating undefined interfaces.
+
+By default, output is flat: `path/to/message.proto` generates `message.interface.ts`. Set `src` to preserve directories relative to your proto root:
+
+```ts
+export default {
+  src: './.proto',
+  paths: ['./.proto/**/*.proto'],
+  output: './protobufTypings',
+};
+```
+
+`src` defines the root for the output layout, `paths` selects input files, and `output` chooses the destination. Setting `src` alone does not select any files; you must also set `paths`.
+
+```text
+.proto/test.proto     → protobufTypings/test.interface.ts
+.proto/abc/test.proto → protobufTypings/abc/test.interface.ts
+```
+
+The two files can share a basename because their directories are preserved. Imports between generated files use the appropriate relative paths: `./abc/test.interface` from the root file, or `../test.interface` from the nested file.
+
+`src`, `paths`, and `output` are resolved from the CLI working directory; `paths` is still used to select inputs and is not relative to `src`. Every selected file must be inside `src`. Omitting `src` keeps the flat layout. Duplicate output paths and selected files outside `src` are rejected before generated source files are replaced.
+
+The same directory structure is preserved under a monorepo package's `src` directory. Compiler entries, barrel imports, and package export targets use these nested paths.
+
 # Formatting
 
 Formatters are optional peers, not runtime dependencies of the CLI. When `formatter` is omitted, the CLI detects installed project/workspace packages in this order:
@@ -98,6 +131,8 @@ export default {
   },
 } satisfies IConfigProps;
 ```
+
+With `multiEntries: true`, each protobuf package name becomes an export path and must belong to a single input file. Duplicate package export paths are rejected. Existing unrelated `scripts` and `devDependencies` entries are preserved when updating the generated manifest.
 
 The CLI writes `tsup.config.ts` or `tsdown.config.ts`, adds the selected compiler as a devDependency of the generated package, and sets its `build` script. Install the workspace dependencies, then run the generated package's build. The CLI does not invoke either compiler.
 
