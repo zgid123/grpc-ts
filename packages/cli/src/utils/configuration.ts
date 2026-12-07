@@ -1,3 +1,4 @@
+import { access } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { cwd } from 'node:process';
 import { createJiti } from 'jiti';
@@ -11,14 +12,25 @@ export async function loadConfig(): Promise<TConfigParams> {
   let data: IConfigProps = {};
 
   try {
-    data = await jiti.import<IConfigProps>(path, {
-      default: true,
-    });
-  } catch {
-    // ignore error
+    await access(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+
+    return normalizeConfig(data);
   }
 
+  data = await jiti.import<IConfigProps>(path, {
+    default: true,
+  });
+
+  return normalizeConfig(data);
+}
+
+function normalizeConfig(data: IConfigProps): TConfigParams {
   return {
+    src: data.src,
     paths: data.paths || [],
     monorepo: data.monorepo,
     buildDir: data.buildDir,

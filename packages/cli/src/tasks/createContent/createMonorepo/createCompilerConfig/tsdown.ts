@@ -1,7 +1,7 @@
 import type { UserConfig as TsdownOptions } from 'tsdown';
 
 interface ICreateTsdownConfigParams {
-  entry: string[];
+  entry: string[] | Record<string, string>;
   buildDir: string;
   options?: TsdownOptions;
 }

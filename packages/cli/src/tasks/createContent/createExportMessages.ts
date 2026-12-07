@@ -1,142 +1,58 @@
-import type { IProtoDataProps, TNamespaceMessage } from '../../interface';
-import { capitalize, combine } from '../../utils/stringUtils';
-import type { ICachedEnumsProps, ICachedTypesProps } from './interface';
-import { makeMessageInterface } from './utils';
+import type { TNamespaceMessage } from '../../interface';
+import { capitalize } from '../../utils/stringUtils';
+import type { ITypeImport, TSymbolIndex } from './interface';
+import { resolveType } from './resolveType';
 
 interface ICreateExportMessagesParams {
+  filePath: string;
+  packageName: string;
   messages: TNamespaceMessage[];
-  cachedEnums: ICachedEnumsProps;
-  cachedTypes: ICachedTypesProps;
-  ownedMessages: IProtoDataProps['ownedMessages'];
+  symbols: TSymbolIndex;
+  external: string[];
+}
+
+interface IMessageOutput {
+  content: string;
+  hasGrpcTimestamp: boolean;
+  imports: ITypeImport[];
 }
 
 export function createExportMessages({
+  filePath,
+  packageName,
   messages,
-  cachedTypes,
-  cachedEnums,
-  ownedMessages,
-}: ICreateExportMessagesParams): [string, boolean, Record<string, string[]>] {
-  const dependentTypes: Record<string, string[]> = {};
+  symbols,
+  external,
+}: ICreateExportMessagesParams): IMessageOutput {
+  const imports: ITypeImport[] = [];
   let hasGrpcTimestamp = false;
+  const content = messages
+    .map(([name, fields]) => {
+      const properties = fields.map((field) => {
+        const resolved = resolveType({
+          type: field.type,
+          filePath,
+          packageName,
+          symbols,
+          external,
+        });
 
-  const fileContent = messages.reduce((content, message) => {
-    const [messageName, fields] = message;
-
-    const fieldsAsString = fields.reduce(
-      (result, { name, optional, type, rule }) => {
-        const tsKey = [name, optional ? '?' : ''].join('');
-
-        const [tsPrimitiveType, packageName, packageMessage] = lookupType(
-          type,
-          cachedEnums,
-          cachedTypes,
-          ownedMessages,
-        );
-
-        if (packageName && packageMessage) {
-          dependentTypes[packageName] ||= [];
-          dependentTypes[packageName].push(packageMessage);
+        if (resolved.dependency) {
+          imports.push(resolved.dependency);
         }
 
-        const tsType = [tsPrimitiveType, rule === 'repeated' ? '[]' : ''].join(
-          '',
-        );
+        hasGrpcTimestamp ||= resolved.timestamp;
 
-        result += combine(
-          {
-            joinWith: ': ',
-          },
-          tsKey,
-          combine(
-            {
-              joinWith: '',
-            },
-            tsType,
-            ';',
-          ),
-        );
+        return `${field.name}${field.optional ? '?' : ''}: ${resolved.type}${field.rule === 'repeated' ? '[]' : ''};`;
+      });
 
-        if (type === 'google.protobuf.Timestamp') {
-          hasGrpcTimestamp = true;
-        }
+      return `export interface I${capitalize(name)} {\n${properties.join('\n')}\n}`;
+    })
+    .join('\n');
 
-        return result;
-      },
-      '',
-    );
-
-    content += `
-      export interface I${capitalize(messageName)} {
-        ${fieldsAsString}
-      }
-    `;
-
-    return content;
-  }, '');
-
-  return [fileContent, hasGrpcTimestamp, dependentTypes];
-}
-
-function lookupType(
-  type: string,
-  cachedEnums: ICachedEnumsProps,
-  cachedTypes: ICachedTypesProps,
-  ownedMessages: IProtoDataProps['ownedMessages'],
-): [string] | [string, string, string] {
-  if (cachedEnums[type]) {
-    return ['number'];
-  }
-
-  if (type === 'google.protobuf.Timestamp') {
-    return ['GrpcTimestamp'];
-  }
-
-  if (ownedMessages[type]) {
-    return [convertTypeScriptType(type)];
-  }
-
-  const cachedType = cachedTypes[type];
-
-  if (cachedType) {
-    return [
-      makeMessageInterface({
-        packageName: cachedType.packageName,
-        messageName: cachedType.messageName,
-      }),
-      cachedType.packageName,
-      cachedType.messageName,
-    ];
-  }
-
-  return [convertTypeScriptType(type)];
-}
-
-function convertTypeScriptType(type: string): string {
-  switch (type) {
-    case 'double':
-    case 'float':
-    case 'int32':
-    case 'int64':
-    case 'uint32':
-    case 'uint64':
-    case 'sint32':
-    case 'sint64':
-    case 'fixed32':
-    case 'fixed64':
-    case 'sfixed32':
-    case 'sfixed64':
-      return 'number';
-    case 'bool':
-      return 'boolean';
-    case 'bytes':
-      return 'number[]';
-    case 'string':
-      return 'string';
-    default:
-      if (type.includes('.')) {
-        return 'unknown';
-      }
-
-      return `I${type}`;
-  }
+  return {
+    content,
+    hasGrpcTimestamp,
+    imports,
+  };
 }

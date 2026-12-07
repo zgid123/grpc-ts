@@ -4,19 +4,54 @@ All features of `@grpc.ts`
 
 ## CLI
 
+Configuration is read from `grpc-cli.ts` in the CLI working directory. A missing file uses defaults and generates no output because `paths` defaults to `[]`. Syntax errors, failed imports, runtime errors, and access errors are reported and exit with code `1`; they do not fall back to defaults. See [Configuration loading](./cli.md#configuration-loading).
+
+### src
+
+- Type: `string | undefined`
+- Default: `undefined`
+- Required: `false`
+
+Root directory used to preserve the folder structure of selected proto files. It accepts a directory path, not a glob pattern, and is resolved from the CLI working directory.
+
+```ts
+import type { IConfigProps } from '@grpc.ts/cli';
+
+export default {
+  src: './.proto',
+  paths: ['./.proto/**/*.proto'],
+  output: './generated',
+} satisfies IConfigProps;
+```
+
+| Input | Generated file |
+| --- | --- |
+| `.proto/test.proto` | `generated/test.interface.ts` |
+| `.proto/abc/test.proto` | `generated/abc/test.interface.ts` |
+
+- `src` controls the relative output layout; `paths` controls which files are selected.
+- Setting `src` alone does not select inputs. `paths` still defaults to `[]`.
+- `paths` remains relative to the working directory, not to `src`.
+- Every selected file must be inside `src`; otherwise generation fails before writing source files.
+- Omitting `src` keeps flat output. Files with the same basename then collide and are rejected.
+- With `monorepo`, directories are preserved under the generated package's `src` folder instead of `output`.
+
+See [Preserve proto directories with src](./cli.md#preserve-proto-directories-with-src) for the complete directory layout and generated import behavior.
+
 ### paths
 
 - Type: `string | string[] | undefined`
 - Default: `[]`
 - Required: `false`
 
-Path to folder contains proto files.
+Glob patterns selecting proto files, relative to the CLI working directory. Use `**/*.proto` to include subdirectories.
 
 ```ts
 import type { IConfigProps } from '@grpc.ts/cli';
 
 const config: IConfigProps = {
-  paths: ['../proto/*.proto'],
+  src: '../proto',
+  paths: ['../proto/**/*.proto'],
 };
 
 export default config;
@@ -75,7 +110,8 @@ If `package.json` and `tsconfig.json` already existed, CLI will not touch those 
 import type { IConfigProps } from '@grpc.ts/cli';
 
 const config: IConfigProps = {
-  paths: ['../proto/*.proto'],
+  src: '../proto',
+  paths: ['../proto/**/*.proto'],
   external: ['google.protobuf'],
   monorepo: {
     multiEntries: true,

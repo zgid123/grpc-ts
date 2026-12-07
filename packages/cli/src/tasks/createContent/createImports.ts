@@ -1,90 +1,65 @@
-import { mergeObj } from '../../utils/objectUtils';
-import { combine } from '../../utils/stringUtils';
-import type { ICachedPackageOutputsProps, TDependentTypes } from './interface';
-import { makeMessageInterface } from './utils';
+import { posix } from 'node:path';
+
+import type { ITypeImport } from './interface';
 
 interface ICreateImportsParams {
-  streamImports?: string[];
+  outputPath: string;
   hasBanType: boolean;
   hasService: boolean;
-  hasUnaryMethod?: boolean;
+  hasUnaryMethod: boolean;
   hasGrpcTimestamp: boolean;
-  messageDependentTypes: TDependentTypes;
-  serviceDependentTypes: TDependentTypes;
-  cachedPackageOutputs: ICachedPackageOutputsProps;
+  imports: ITypeImport[];
+  outputPaths: Map<string, string>;
+  streamImports: string[];
 }
 
 export function createImports({
-  streamImports = [],
+  outputPath,
   hasBanType,
   hasService,
-  hasUnaryMethod = hasService,
+  hasUnaryMethod,
   hasGrpcTimestamp,
-  cachedPackageOutputs,
-  messageDependentTypes,
-  serviceDependentTypes,
-}: ICreateImportsParams) {
-  if (!hasService && !hasGrpcTimestamp && !hasService) {
-    return '';
+  imports,
+  outputPaths,
+  streamImports,
+}: ICreateImportsParams): string {
+  const lines: string[] = [];
+  const coreTypes = [
+    hasUnaryMethod || streamImports.length ? 'Metadata' : '',
+    hasGrpcTimestamp ? 'GrpcTimestamp' : '',
+    hasService ? 'ServiceClient' : '',
+    ...streamImports,
+  ].filter(Boolean);
+
+  if (hasBanType) {
+    lines.push('/* eslint-disable @typescript-eslint/ban-types */');
   }
 
-  const corePackage = '@grpc.ts/core';
-  const dependentTypes = mergeObj(messageDependentTypes, serviceDependentTypes);
+  if (coreTypes.length) {
+    lines.push(`import type { ${coreTypes.join(', ')} } from '@grpc.ts/core';`);
+  }
 
-  return combine(
-    {
-      joinWith: '\n',
-    },
-    hasBanType ? '/* eslint-disable @typescript-eslint/ban-types */' : '',
-    combine(
-      'import type {',
-      combine(
-        {
-          joinWith: ', ',
-        },
-        hasUnaryMethod || streamImports.length ? 'Metadata' : '',
-        hasGrpcTimestamp ? 'GrpcTimestamp' : '',
-        hasService ? 'ServiceClient' : '',
-        ...streamImports,
-      ),
-      '} from',
-      `'${corePackage}'`,
-    ),
-    '\n',
-    createImportDependentTypes(dependentTypes, cachedPackageOutputs),
-  );
-}
+  const byFile = new Map<string, Set<string>>();
 
-function createImportDependentTypes(
-  dependentTypes: TDependentTypes,
-  cachedPackageOutputs: ICachedPackageOutputsProps,
-): string {
-  return Object.entries(dependentTypes).reduce(
-    (content, [packageName, types]) => {
-      const output = (cachedPackageOutputs[packageName] as string).replace(
-        '.ts',
-        '',
-      );
+  for (const dependency of imports) {
+    const names = byFile.get(dependency.filePath) ?? new Set<string>();
+    names.add(`${dependency.name} as ${dependency.alias}`);
+    byFile.set(dependency.filePath, names);
+  }
 
-      content += combine(
-        'import type {',
-        [...new Set(types)].reduce((result, type) => {
-          const alias = makeMessageInterface({
-            packageName,
-            messageName: type,
-          });
+  for (const [filePath, names] of byFile) {
+    const output = outputPaths.get(filePath);
 
-          result += combine(`I${type}`, 'as', alias);
-          result += ', ';
+    if (!output) {
+      throw new Error(`Missing output path for ${filePath}`);
+    }
 
-          return result;
-        }, ''),
-        '} from',
-        `'./${output}';`,
-      );
+    const relativePath = posix.relative(posix.dirname(outputPath), output);
+    const specifier = relativePath.startsWith('../')
+      ? relativePath
+      : `./${relativePath}`;
+    lines.push(`import type { ${[...names].join(', ')} } from '${specifier}';`);
+  }
 
-      return content;
-    },
-    '',
-  );
+  return lines.join('\n');
 }

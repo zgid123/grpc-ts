@@ -21,7 +21,7 @@ describe('#loadData', () => {
   });
 
   suite('when a proto imports another package', () => {
-    it('separates owned messages from imported dependencies', async () => {
+    it('keeps only declarations owned by the selected source', async () => {
       await writeFile(
         join(directory, 'shared.proto'),
         'syntax = "proto3"; package shared; message Item { string id = 1; }',
@@ -41,14 +41,8 @@ describe('#loadData', () => {
       expect(result[0]).toMatchObject({
         filePath: join(directory, 'main.proto'),
         packageName: 'main',
-        noDependency: false,
-        ownedMessages: {
-          Request: ['Request', expect.any(Array)],
-        },
-        dependencies: {
-          shared: {
-            messages: [['Item', expect.any(Array)]],
-          },
+        data: {
+          messages: [['Request', expect.any(Array)]],
         },
       });
     });

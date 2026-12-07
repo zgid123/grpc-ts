@@ -1,19 +1,21 @@
-export type TDependentTypes = Record<string, string[]>;
-
-export interface ICachedPackageOutputsProps {
-  [key: string]: string;
+export interface ITypeImport {
+  filePath: string;
+  name: string;
+  alias: string;
 }
 
-export interface ICachedEnumsProps {
-  [key: string]: boolean;
+export interface ISymbol {
+  filePath: string;
+  packageName: string;
+  name: string;
+  kind: 'message' | 'enum';
 }
 
-export interface ICachedTypesProps {
-  [key: string]: {
-    filePath: string;
-    packageName: string;
-    messageName: string;
-  };
+export type TSymbolIndex = Map<string, ISymbol>;
+
+export interface IRenderedFile {
+  path: string;
+  content: string;
 }
 
 export interface IGeneratedFilesProps {

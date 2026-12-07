@@ -32,7 +32,11 @@ export async function createCompilerConfig({
   const { engine, options } = compiler;
   const rootDirPath = createMonorepoRootDirPath(config);
   const entry = multiEntries
-    ? generatedFiles.map(({ filename }) => `src/${filename}.ts`)
+    ? Object.fromEntries(
+        generatedFiles.map(({ filename }) => {
+          return [filename, `src/${filename}.ts`];
+        }),
+      )
     : ['src/index.ts'];
   const content =
     engine === 'tsdown'

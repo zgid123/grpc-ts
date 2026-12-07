@@ -1,7 +1,7 @@
 import type { Options as TsupOptions } from 'tsup';
 
 interface ICreateTsupConfigParams {
-  entry: string[];
+  entry: string[] | Record<string, string>;
   buildDir: string;
   options?: TsupOptions;
 }
