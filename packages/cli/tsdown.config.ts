@@ -9,6 +9,6 @@ export default defineConfig({
   fixedExtension: true,
   entry: ['src/index.ts', 'src/run.ts'],
   deps: {
-    neverBundle: ['tsup'],
+    neverBundle: ['tsup', 'tsdown'],
   },
 });

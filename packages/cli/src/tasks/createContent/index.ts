@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 import type { IProtoDataProps, TConfigParams } from '../../interface';
+import { format } from '../../utils/formatter';
 import { combine } from '../../utils/stringUtils';
 import { createExportEnums } from './createExportEnums';
 import { createExportMessages } from './createExportMessages';
@@ -18,13 +19,12 @@ import type {
   IGeneratedFilesProps,
   IPackageExportsProps,
 } from './interface';
-import { format } from './utils';
 
 export async function createContent(
   groupedData: IProtoDataProps[][],
   config: TConfigParams,
 ): Promise<void> {
-  const { output, buildDir = 'dist', monorepo } = config;
+  const { output, buildDir = 'dist', monorepo, formatter } = config;
   const cachedTypes: ICachedTypesProps = {};
   const cachedPackageOutputs: ICachedPackageOutputsProps = {};
   let outputDir = output;
@@ -35,7 +35,10 @@ export async function createContent(
     monorepoRootDir = createMonorepoRootDirPath(monorepo);
     outputDir = combine({ joinWith: '/' }, monorepoRootDir, 'src');
 
-    await createMonorepoStructure({ config: monorepo });
+    await createMonorepoStructure({
+      config: monorepo,
+      formatter,
+    });
   }
 
   for (const groupedDatumn of groupedData) {
@@ -122,11 +125,17 @@ export async function createContent(
           filename: fileNameWithoutExt,
         });
 
-        writeFile(interfaceFilename, await format(fileContent), {
-          encoding: 'utf8',
-        }).then(() => {
-          console.log(`Created ${interfaceFilename}`);
-        });
+        await writeFile(
+          interfaceFilename,
+          await format({
+            content: fileContent,
+            filePath: interfaceFilename,
+            formatter,
+          }),
+          'utf8',
+        );
+
+        console.log(`Created ${interfaceFilename}`);
       }),
     );
   }
@@ -135,7 +144,7 @@ export async function createContent(
     const { multiEntries, compiler } = monorepo;
     const { engine, options } = compiler || {};
     const hasEngine = !!engine;
-    let buildDirectory = buildDir;
+    let buildDirectory = hasEngine ? buildDir : 'src';
 
     if (options?.outDir) {
       buildDirectory = options.outDir;
@@ -144,6 +153,8 @@ export async function createContent(
     await createCompilerConfig({
       config: monorepo,
       generatedFiles: generatedFilenames,
+      buildDir,
+      formatter,
     });
 
     const { content, exports, typesVersions } = generatedFilenames.reduce<{
@@ -177,17 +188,21 @@ export async function createContent(
 
       await writeFile(
         singleEntryFilename,
-        combine(
-          {
-            joinWith: '\n',
-          },
-          ...content,
-        ),
+        await format({
+          content: combine(
+            {
+              joinWith: '\n',
+            },
+            ...content,
+          ),
+          filePath: singleEntryFilename,
+          formatter,
+        }),
       );
 
       packageExports = {
-        main: singleEntryFilename,
-        types: singleEntryFilename,
+        main: hasEngine ? `./${buildDirectory}/index.js` : './src/index.ts',
+        types: hasEngine ? `./${buildDirectory}/index.d.ts` : './src/index.ts',
       };
     } else {
       packageExports = {
@@ -198,18 +213,13 @@ export async function createContent(
       };
     }
 
-    switch (engine) {
-      case 'tsup': {
-        packageExports.scripts = {
-          build: 'tsup',
-        };
-
-        packageExports.devDependencies = {
-          tsup: '8.0.2',
-        };
-
-        break;
-      }
+    if (engine) {
+      packageExports.scripts = {
+        build: engine,
+      };
+      packageExports.devDependencies = {
+        [engine]: engine === 'tsup' ? '8.3.6' : '0.23.2',
+      };
     }
 
     const packageJson = JSON.parse(
@@ -220,8 +230,10 @@ export async function createContent(
 
     await writeFile(
       `${monorepoRootDir}/package.json`,
-      await format(JSON.stringify(packageJson), {
-        parser: 'json',
+      await format({
+        content: JSON.stringify(packageJson),
+        filePath: `${monorepoRootDir}/package.json`,
+        formatter,
       }),
       'utf-8',
     );

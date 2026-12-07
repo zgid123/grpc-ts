@@ -10,7 +10,7 @@ async function generate(): Promise<void> {
 
   const groupedProtoData = topologicalGroup(protoData);
 
-  createContent(groupedProtoData, config);
+  await createContent(groupedProtoData, config);
 }
 
 generate();

@@ -1,35 +1,28 @@
+import { resolve } from 'node:path';
 import { cwd } from 'node:process';
-import { register } from 'ts-node';
+import { createJiti } from 'jiti';
 
 import type { IConfigProps, TConfigParams } from '../interface';
 
 export async function loadConfig(): Promise<TConfigParams> {
-  const service = register({
-    compilerOptions: {
-      module: 'CommonJS',
-    },
-    moduleTypes: {
-      '**': 'cjs',
-    },
-  });
-  service.enabled(true);
-
-  const path = `${cwd()}/grpc-cli.ts`;
+  const path = resolve(cwd(), 'grpc-cli.ts');
+  const jiti = createJiti(path);
 
   let data: IConfigProps = {};
 
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
-    data = require(path).default;
+    data = await jiti.import<IConfigProps>(path, {
+      default: true,
+    });
   } catch {
     // ignore error
   }
 
-  service.enabled(false);
-
   return {
     paths: data.paths || [],
     monorepo: data.monorepo,
+    buildDir: data.buildDir,
+    formatter: data.formatter,
     output: data.output || 'protobufTypings',
     external: data.external || ['google.protobuf'],
   };

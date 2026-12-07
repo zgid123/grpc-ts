@@ -8,12 +8,18 @@ import {
   createMonorepoRootDirPath,
   createMonorepoStructure,
 } from '../../../tasks/createContent/createMonorepo';
+import { linkFormatters } from '../../fixtures/formatters';
 
 describe('generated monorepo files', () => {
   let directory: string;
 
   beforeEach(async () => {
     directory = await mkdtemp(join(tmpdir(), 'grpc-monorepo-'));
+
+    await linkFormatters({
+      project: directory,
+      engines: ['biome'],
+    });
   });
 
   afterEach(async () => {
@@ -81,38 +87,60 @@ describe('generated monorepo files', () => {
     });
   });
 
-  suite('when compiler options override the single-entry defaults', () => {
-    it('keeps custom options and the generated entry point', async () => {
-      await mkdir(join(directory, 'generated'));
-      await createCompilerConfig({
-        config: {
-          packageName: 'generated',
-          workspacePath: directory,
-          compiler: {
-            engine: 'tsup',
-            options: {
-              outDir: 'custom',
-              dts: false,
+  for (const engine of ['tsup', 'tsdown'] as const) {
+    suite(`when ${engine} options override the single-entry defaults`, () => {
+      it('writes the custom options and generated entry before resolving', async () => {
+        await mkdir(join(directory, 'generated'));
+        await createCompilerConfig({
+          config: {
+            packageName: 'generated',
+            workspacePath: directory,
+            compiler: {
+              engine,
+              options: {
+                entry: ['ignored.ts'],
+                outDir: 'custom',
+                dts: false,
+              },
             },
           },
-        },
+        });
+
+        const content = await readFile(
+          join(directory, `generated/${engine}.config.ts`),
+          'utf8',
+        );
+
+        expect(content).toContain("entry: ['src/index.ts']");
+        expect(content).not.toContain('ignored.ts');
+        expect(content).toContain("outDir: 'custom'");
+        expect(content).toContain('dts: false');
+        expect(content).toContain('clean: true');
       });
-      await expect
-        .poll(async () => {
-          return readFile(join(directory, 'generated/tsup.config.ts'), 'utf8');
-        })
-        .toContain("entry: ['src/index.ts']");
-
-      const content = await readFile(
-        join(directory, 'generated/tsup.config.ts'),
-        'utf8',
-      );
-
-      expect(content).toContain("outDir: 'custom'");
-      expect(content).toContain('dts: false');
-      expect(content).toContain('clean: true');
     });
-  });
+
+    suite(`when ${engine} uses the default output directory`, () => {
+      it('writes builds to dist', async () => {
+        await mkdir(join(directory, 'generated'));
+        await createCompilerConfig({
+          config: {
+            packageName: 'generated',
+            workspacePath: directory,
+            compiler: {
+              engine,
+            },
+          },
+        });
+
+        const content = await readFile(
+          join(directory, `generated/${engine}.config.ts`),
+          'utf8',
+        );
+
+        expect(content).toContain("outDir: 'dist'");
+      });
+    });
+  }
 
   suite('when no compiler is configured', () => {
     it('does not create a compiler configuration', async () => {

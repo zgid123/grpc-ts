@@ -1,4 +1,5 @@
 import type { IEnum } from 'protobufjs';
+import type { UserConfig as TsdownOptions } from 'tsdown';
 import type { Options as TsupOptions } from 'tsup';
 
 interface ITsupConfigProps {
@@ -6,11 +7,20 @@ interface ITsupConfigProps {
   options?: TsupOptions;
 }
 
+interface ITsdownConfigProps {
+  engine: 'tsdown';
+  options?: TsdownOptions;
+}
+
+export interface IFormatterConfigProps {
+  engine: 'prettier' | 'biome' | 'oxfmt';
+}
+
 export interface IMonorepoOutputProps {
   packageName: string;
   workspacePath: string;
   multiEntries?: boolean;
-  compiler?: ITsupConfigProps;
+  compiler?: ITsupConfigProps | ITsdownConfigProps;
 }
 
 export interface IConfigProps {
@@ -19,6 +29,7 @@ export interface IConfigProps {
   external?: string[];
   paths?: string | string[];
   monorepo?: IMonorepoOutputProps;
+  formatter?: IFormatterConfigProps;
 }
 
 export interface IMessageProps {
@@ -52,9 +63,9 @@ export type TParseNamespaceReturn = [string, INamespaceDataProps];
 
 export type TConfigParams = Omit<
   Required<IConfigProps>,
-  'monorepo' | 'buildDir'
+  'monorepo' | 'buildDir' | 'formatter'
 > &
-  Pick<IConfigProps, 'monorepo' | 'buildDir'>;
+  Pick<IConfigProps, 'monorepo' | 'buildDir' | 'formatter'>;
 
 export interface IProtoDataProps {
   filePath: string;
