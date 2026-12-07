@@ -1,5 +1,6 @@
 {
   "name": "@examples/fastify",
+  "private": true,
   "version": "1.0.0",
   "description": "Example for Fastify",
   "type": "module",
