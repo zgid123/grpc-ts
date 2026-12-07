@@ -71,11 +71,10 @@ describe('built package distributions', () => {
             createClient(options);
             GrpcClient.register(options);
             GrpcServer.createService(options);
-            const config: IConfigProps = { monorepo: {
+            export const config: IConfigProps = { monorepo: {
               packageName: 'generated', workspacePath: '.',
               compiler: { engine: 'tsup', options: { dts: true } },
-            } };
-            void config;`,
+            } };`,
           );
           await execFileAsync(
             process.execPath,

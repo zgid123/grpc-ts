@@ -59,20 +59,30 @@ export async function createContent(
             ownedMessages,
           });
 
-        const [servicesContent, hasBanType, serviceDependentTypes] =
-          createExportServices({
-            services,
-            cachedTypes,
-            ownedMessages,
-          });
+        const [
+          servicesContent,
+          hasBanType,
+          serviceDependentTypes,
+          streamImports,
+        ] = createExportServices({
+          services,
+          cachedTypes,
+          ownedMessages,
+        });
 
         const importsContent = createImports({
+          streamImports,
           hasBanType,
           hasGrpcTimestamp,
           cachedPackageOutputs,
           messageDependentTypes,
           serviceDependentTypes,
           hasService: services.length > 0,
+          hasUnaryMethod: services.some(([, methods]) => {
+            return methods.some(
+              (method) => !method.requestStream && !method.responseStream,
+            );
+          }),
         });
 
         const fileContent = combine(

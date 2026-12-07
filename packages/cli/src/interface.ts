@@ -45,6 +45,8 @@ export interface IServiceProps {
   name: string;
   requestType: string;
   responseType: string;
+  requestStream?: boolean;
+  responseStream?: boolean;
 }
 
 export type TNamespaceService = [string, IServiceProps[]];

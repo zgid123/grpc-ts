@@ -13,35 +13,90 @@ export function createExportServices({
   services,
   cachedTypes,
   ownedMessages,
-}: ICreateExportServicesParams): [string, boolean, TDependentTypes] {
+}: ICreateExportServicesParams): [string, boolean, TDependentTypes, string[]] {
   const dependentTypes: TDependentTypes = {};
+  const streamImports = new Set<string>();
   let hasBanType = false;
 
   const fileContent = services.reduce((content, service) => {
     const [serviceName, methods] = service;
 
     const methodsAsString = methods.reduce(
-      (result, { name, requestType, responseType }) => {
+      (
+        result,
+        { name, requestType, responseType, requestStream, responseStream },
+      ) => {
         const [tsType, packageName, packageMessage] = lookupType(
           requestType,
           cachedTypes,
           ownedMessages,
         );
-        const paramsAndResponse = `(params: ${tsType}, metadata?: Metadata): Promise<I${responseType}>;`;
+        const [resolvedResponse, responsePackage, responseMessage] = lookupType(
+          responseType,
+          cachedTypes,
+          ownedMessages,
+        );
+        const response =
+          resolvedResponse === 'unknown'
+            ? `I${responseType}`
+            : resolvedResponse;
+        let signatures = [
+          `(params: ${tsType}, metadata?: Metadata): Promise<${response}>;`,
+        ];
 
-        if (tsType === '{}') {
+        if (requestStream || responseStream) {
+          streamImports.add('CallOptions');
+
+          if (requestStream && responseStream) {
+            streamImports.add('ClientDuplexStream');
+            const stream = `ClientDuplexStream<${tsType}, ${response}>`;
+            signatures = [
+              `(options?: CallOptions): ${stream};`,
+              `(metadata: Metadata, options?: CallOptions): ${stream};`,
+            ];
+          } else if (requestStream) {
+            streamImports.add('ClientWritableStream');
+            streamImports.add('ServiceError');
+            const stream = `ClientWritableStream<${tsType}>`;
+            const callback = `callback: (error: ServiceError | null, response?: ${response}) => void`;
+            signatures = [
+              `(${callback}): ${stream};`,
+              `(metadataOrOptions: Metadata | CallOptions, ${callback}): ${stream};`,
+              `(metadata: Metadata, options: CallOptions, ${callback}): ${stream};`,
+            ];
+          } else {
+            streamImports.add('ClientReadableStream');
+            const stream = `ClientReadableStream<${response}>`;
+            signatures = [
+              `(request: ${tsType}, options?: CallOptions): ${stream};`,
+              `(request: ${tsType}, metadata: Metadata, options?: CallOptions): ${stream};`,
+            ];
+          }
+        }
+
+        if (tsType === '{}' || response === '{}') {
           hasBanType = true;
         }
 
-        if (packageName && packageMessage) {
-          dependentTypes[packageName] ||= [];
-          dependentTypes[packageName].push(packageMessage);
+        for (const [pkg, message] of [
+          [packageName, packageMessage],
+          [responsePackage, responseMessage],
+        ]) {
+          if (pkg && message) {
+            dependentTypes[pkg] ||= [];
+            if (!dependentTypes[pkg].includes(message)) {
+              dependentTypes[pkg].push(message);
+            }
+          }
         }
 
-        result += `${name}${paramsAndResponse}\n`;
-        result += `${
-          name.charAt(0).toLowerCase() + name.slice(1)
-        }${paramsAndResponse}\n`;
+        const alias = name.charAt(0).toLowerCase() + name.slice(1);
+        for (const signature of signatures) {
+          result += `${name}${signature}\n`;
+          if (alias !== name) {
+            result += `${alias}${signature}\n`;
+          }
+        }
 
         return result;
       },
@@ -59,7 +114,7 @@ export function createExportServices({
     return content;
   }, '');
 
-  return [fileContent, hasBanType, dependentTypes];
+  return [fileContent, hasBanType, dependentTypes, [...streamImports]];
 }
 
 function lookupType(

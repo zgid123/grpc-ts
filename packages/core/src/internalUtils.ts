@@ -13,9 +13,9 @@ import {
   type ProtobufTypeDefinition,
 } from '@grpc/proto-loader';
 
+import type { IClientsProps } from './client';
 import type {
   IChannelOptionsProps,
-  IClientsProps,
   IPackageProps,
   TCompressionAlgorithms,
 } from './interface';
@@ -63,7 +63,13 @@ export function extractPackage(
   let object = grpcObject;
 
   paths.forEach((p) => {
-    object = object[p] as GrpcObject;
+    const nested = object[p];
+
+    if (!nested || typeof nested !== 'object') {
+      throw new Error(`Cannot find package ${packagePath}`);
+    }
+
+    object = nested as GrpcObject;
   });
 
   return object as IExtractedGrpcObjectProps;
@@ -157,17 +163,26 @@ export function makeServiceClients({
 
         services[serviceName] = client;
 
-        const methodNames = Object.keys(Object.getPrototypeOf(client)).filter(
-          (propertyName) => typeof client[propertyName] === 'function',
-        );
+        for (const [methodName, definition] of Object.entries(
+          serviceClient.service,
+        )) {
+          if (definition.requestStream || definition.responseStream) {
+            continue;
+          }
 
-        methodNames.forEach((methodName) => {
-          client[methodName] = promisify(
-            (client[methodName] as NonNullable<(typeof client)[string]>).bind(
-              client,
-            ),
-          );
-        });
+          const method = client[methodName];
+
+          if (typeof method !== 'function') {
+            continue;
+          }
+
+          const unaryMethod = promisify(method.bind(client));
+          client[methodName] = unaryMethod;
+
+          if (definition.originalName) {
+            client[definition.originalName] = unaryMethod;
+          }
+        }
 
         return services;
       }, {});

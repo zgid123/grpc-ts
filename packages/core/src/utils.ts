@@ -3,7 +3,6 @@ import timestampPb from 'google-protobuf/google/protobuf/timestamp_pb';
 
 import { GrpcTimestamp } from './dataType';
 
-// google-protobuf is CommonJS, so Node ESM only allows a default import.
 const { Timestamp } = timestampPb;
 
 function isDate(data: Date | string | number): data is Date {
