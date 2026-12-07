@@ -50,13 +50,38 @@
   "dependencies": {
     "@grpc.ts/core": "workspace:*",
     "glob": "11.0.1",
-    "protobufjs": "7.4.0",
-    "ts-node": "10.9.2",
-    "tsup": "8.3.6",
-    "prettier": "3.5.1"
+    "jiti": "2.7.0",
+    "protobufjs": "7.4.0"
+  },
+  "peerDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "oxfmt": "^0.81.0",
+    "prettier": "^3.5.1",
+    "tsdown": "^0.23.2",
+    "tsup": "^8.3.6"
+  },
+  "peerDependenciesMeta": {
+    "@biomejs/biome": {
+      "optional": true
+    },
+    "oxfmt": {
+      "optional": true
+    },
+    "prettier": {
+      "optional": true
+    },
+    "tsup": {
+      "optional": true
+    },
+    "tsdown": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@types/glob": "8.1.0",
-    "@types/node": "22.13.4"
+    "@types/node": "22.13.4",
+    "oxfmt": "0.81.0",
+    "prettier": "3.5.1",
+    "tsup": "8.3.6"
   }
 }

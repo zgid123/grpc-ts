@@ -8,7 +8,7 @@ import { createExportMessages } from '../../../tasks/createContent/createExportM
 import { createExportPackageName } from '../../../tasks/createContent/createExportPackageName';
 import { createExportServices } from '../../../tasks/createContent/createExportServices';
 import { createImports } from '../../../tasks/createContent/createImports';
-import { format } from '../../../tasks/createContent/utils';
+import { format } from '../../../utils/formatter';
 
 function messageField(type: string): IMessageProps {
   return {
@@ -237,7 +237,10 @@ describe('#createImports', () => {
           shared: 'shared.interface.ts',
         },
       });
-      const formatted = await format(content);
+      const formatted = await format({
+        content,
+        filePath: 'generated.ts',
+      });
 
       expect(formatted).toContain('Metadata, GrpcTimestamp, ServiceClient');
       expect(formatted).toContain('IMessage as ISharedMessage');
