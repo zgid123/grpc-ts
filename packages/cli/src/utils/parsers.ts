@@ -210,6 +210,8 @@ function parseService(data: IService): IServiceProps[] {
       const { requestType, responseType } = fieldData;
 
       result.push({
+        ...(fieldData.requestStream && { requestStream: true }),
+        ...(fieldData.responseStream && { responseStream: true }),
         requestType,
         responseType,
         name: fieldName,

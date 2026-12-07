@@ -1,15 +1,68 @@
 import { promisify } from 'node:util';
-import { Server, ServerCredentials, type ServerUnaryCall } from '@grpc/grpc-js';
+import {
+  Server,
+  ServerCredentials,
+  type UntypedHandleCall,
+} from '@grpc/grpc-js';
 
-import type {
-  IServerProps,
-  IServerWrapperProps,
-  TAddUnaryHandlerFunc,
-  TUnaryCallback,
-} from './interface';
+import {
+  createBidiStreamingHandler,
+  createClientStreamingHandler,
+  createServerStreamingHandler,
+  createUnaryHandler,
+  type TBidiStreamingHandler,
+  type TClientStreamingHandler,
+  type TServerStreamingHandler,
+  type TUnaryHandlerFunc,
+} from './handler';
+import type { IConnectionOptions } from './interface';
 import { convertChannelOptions, loadPackage } from './internalUtils';
 
-const serviceMethodTracking: Record<string, boolean> = {};
+export interface IServerProps extends IConnectionOptions {
+  credentials?: ServerCredentials;
+}
+
+export interface IAddUnaryHandlerOptionsProps {
+  package?: string;
+}
+
+export type TAddUnaryHandlerFunc<TRequest = unknown> = (
+  serviceName: string,
+  rpcName: string,
+  impl: TUnaryHandlerFunc<TRequest>,
+  options?: IAddUnaryHandlerOptionsProps,
+) => void;
+
+export interface IServerWrapperProps<TRequest = unknown> {
+  server: Server;
+  addUnaryHandler: TAddUnaryHandlerFunc<TRequest>;
+  addServerStreamingHandler<Request = TRequest, Response = unknown>(
+    serviceName: string,
+    rpcName: string,
+    impl: TServerStreamingHandler<Request, Response>,
+    options?: IAddUnaryHandlerOptionsProps,
+  ): void;
+  addClientStreamingHandler<Request = TRequest, Response = unknown>(
+    serviceName: string,
+    rpcName: string,
+    impl: TClientStreamingHandler<Request, Response>,
+    options?: IAddUnaryHandlerOptionsProps,
+  ): void;
+  addBidiStreamingHandler<Request = TRequest, Response = unknown>(
+    serviceName: string,
+    rpcName: string,
+    impl: TBidiStreamingHandler<Request, Response>,
+    options?: IAddUnaryHandlerOptionsProps,
+  ): void;
+}
+
+export interface IGrpcServerProps extends IServerProps {
+  serverName?: string;
+}
+
+export interface IGrpcServerListProps {
+  [key: string]: IServerWrapperProps;
+}
 
 export async function createServer({
   url,
@@ -26,76 +79,130 @@ export async function createServer({
   const server = new Server(convertChannelOptions(options));
   const bindAsync = promisify(server.bindAsync.bind(server));
 
-  await bindAsync(url, creds || ServerCredentials.createInsecure());
+  try {
+    await bindAsync(url, creds || ServerCredentials.createInsecure());
+  } catch (error) {
+    server.forceShutdown();
+    throw error;
+  }
 
-  const addUnaryHandler: TAddUnaryHandlerFunc = (
-    serviceName,
-    rpcName,
-    impl,
-    opts = {},
-  ) => {
+  const register = createRegister({
+    server,
+    packageDefs,
+  });
+
+  return {
+    server,
+    addUnaryHandler(service, rpc, impl, options) {
+      register(
+        'unary',
+        service,
+        rpc,
+        createUnaryHandler({
+          impl,
+        }),
+        options,
+      );
+    },
+    addServerStreamingHandler(service, rpc, impl, options) {
+      register(
+        'serverStream',
+        service,
+        rpc,
+        createServerStreamingHandler({
+          impl,
+        }),
+        options,
+      );
+    },
+    addClientStreamingHandler(service, rpc, impl, options) {
+      register(
+        'clientStream',
+        service,
+        rpc,
+        createClientStreamingHandler({
+          impl,
+        }),
+        options,
+      );
+    },
+    addBidiStreamingHandler(service, rpc, impl, options) {
+      register(
+        'bidi',
+        service,
+        rpc,
+        createBidiStreamingHandler({
+          impl,
+        }),
+        options,
+      );
+    },
+  };
+}
+
+interface ICreateRegisterParams {
+  server: Server;
+  packageDefs: Awaited<ReturnType<typeof loadPackage>>;
+}
+
+function createRegister({ server, packageDefs }: ICreateRegisterParams) {
+  const registeredMethods = new Set<string>();
+
+  return function register(
+    kind: 'unary' | 'serverStream' | 'clientStream' | 'bidi',
+    serviceName: string,
+    rpcName: string,
+    impl: UntypedHandleCall,
+    opts: IAddUnaryHandlerOptionsProps = {},
+  ): void {
     const { package: packageName = '' } = opts;
 
     const pkg = packageDefs[packageName];
     const { service } = pkg?.[serviceName] || {};
 
     if (!service) {
-      throw `Cannot find service ${serviceName}`;
-    }
-
-    const key = `${packageName}::${serviceName}::${rpcName}`;
-
-    if (serviceMethodTracking[key]) {
-      return;
-    } else {
-      serviceMethodTracking[key] = true;
+      throw new Error(`Cannot find service ${serviceName}`);
     }
 
     const subName = rpcName.substring(1);
-    const rpcNameUpper = (rpcName[0] as string).toUpperCase() + subName;
-    const rpcNameLower = (rpcName[0] as string).toLowerCase() + subName;
+    const rpcNameUpper = rpcName.charAt(0).toUpperCase() + subName;
+    const rpcNameLower = rpcName.charAt(0).toLowerCase() + subName;
 
     if (
       !Object.hasOwn(service, rpcNameLower) &&
       !Object.hasOwn(service, rpcNameUpper)
     ) {
-      throw `${serviceName} service does not have ${rpcName} rpc method`;
+      throw new Error(
+        `${serviceName} service does not have ${rpcName} rpc method`,
+      );
     }
-
-    const implFunc = async (
-      call: ServerUnaryCall<any, any>,
-      callback: TUnaryCallback<any>,
-    ) => {
-      let alreadyCalled = false;
-
-      const hofCallback: TUnaryCallback<any> = (err, value) => {
-        alreadyCalled = true;
-        callback(err, value);
-      };
-
-      const result = await impl(call.request, call.metadata, call, hofCallback);
-
-      if (alreadyCalled) {
-        return;
-      }
-
-      callback(null, result);
-    };
 
     const attrs = (service[rpcNameLower] ||
       service[rpcNameUpper]) as NonNullable<(typeof service)[string]>;
 
-    server.register(
+    if (
+      attrs.requestStream !== (kind === 'clientStream' || kind === 'bidi') ||
+      attrs.responseStream !== (kind === 'serverStream' || kind === 'bidi')
+    ) {
+      throw new Error(`${serviceName}.${rpcName} is not a ${kind} RPC`);
+    }
+
+    if (registeredMethods.has(attrs.path)) {
+      return;
+    }
+
+    const registered = server.register(
       attrs.path,
-      implFunc,
+      impl,
       attrs.responseSerialize,
       attrs.requestDeserialize,
-      'unary',
+      kind,
     );
-  };
 
-  return {
-    server,
-    addUnaryHandler,
+    if (!registered) {
+      throw new Error(`Cannot register ${serviceName}.${rpcName}`);
+    }
+
+    registeredMethods.add(attrs.path);
   };
 }

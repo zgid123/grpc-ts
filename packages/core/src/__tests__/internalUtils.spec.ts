@@ -1,6 +1,8 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PassThrough } from 'node:stream';
+import { credentials, makeGenericClientConstructor } from '@grpc/grpc-js';
 import { afterEach, beforeEach, describe, expect, it, suite } from 'vitest';
 
 import {
@@ -8,6 +10,7 @@ import {
   extractPackage,
   isGrpcService,
   loadPackage,
+  makeServiceClients,
 } from '../internalUtils';
 
 describe('#convertChannelOptions', () => {
@@ -68,6 +71,13 @@ describe('#extractPackage', () => {
       expect(extractPackage(object, '')).toBe(object);
     });
   });
+  suite('when the package path does not exist', () => {
+    it('reports the requested package instead of failing during traversal', () => {
+      expect(() => extractPackage({}, 'missing.nested')).toThrow(
+        'Cannot find package missing.nested',
+      );
+    });
+  });
 });
 
 describe('#loadPackage', () => {
@@ -124,6 +134,96 @@ describe('#loadPackage', () => {
           },
         }),
       ).rejects.toThrow();
+    });
+  });
+});
+
+const unary = {
+  path: '/Echo/Say',
+  requestStream: false,
+  responseStream: false,
+  requestSerialize: (value: Buffer) => value,
+  responseSerialize: (value: Buffer) => value,
+  requestDeserialize: (value: Buffer) => value,
+  responseDeserialize: (value: Buffer) => value,
+  originalName: 'sayMessage',
+};
+
+class Echo extends makeGenericClientConstructor({}, 'echo') {
+  static serviceName = 'Echo';
+  static service = {
+    say: unary,
+    watch: {
+      ...unary,
+      path: '/Echo/Watch',
+      originalName: 'watch',
+      responseStream: true,
+    },
+  };
+
+  readonly #prefix = 'echo:';
+
+  say(text: string, callback: (error: Error | null, value?: string) => void) {
+    if (!text) {
+      callback(new Error('empty message'));
+      return;
+    }
+
+    callback(null, this.#prefix + text);
+  }
+
+  watch() {
+    return new PassThrough();
+  }
+}
+
+function createEcho() {
+  const clients = makeServiceClients({
+    url: 'localhost:0',
+    options: {},
+    packageDefs: {
+      example: {
+        echo: Echo,
+      },
+    },
+    credentials: credentials.createInsecure(),
+  });
+  const echo = clients.example?.echo;
+
+  if (!echo) {
+    throw new Error('Missing example.Echo');
+  }
+
+  return echo;
+}
+
+describe('#makeServiceClients', () => {
+  suite('when adapting a unary RPC with an alias', () => {
+    it('binds the client and propagates callback results and errors through promises', async () => {
+      const echo = createEcho();
+
+      try {
+        await expect(echo.say?.('hello')).resolves.toBe('echo:hello');
+        await expect(echo.sayMessage?.('world')).resolves.toBe('echo:world');
+        await expect(echo.sayMessage?.('')).rejects.toThrow('empty message');
+      } finally {
+        echo.close();
+      }
+    });
+  });
+
+  suite('when a service also has a streaming RPC', () => {
+    it('returns the stream synchronously', () => {
+      const echo = createEcho();
+
+      try {
+        const stream = echo.watch?.();
+
+        expect(stream).toBeInstanceOf(PassThrough);
+        stream.destroy();
+      } finally {
+        echo.close();
+      }
     });
   });
 });
