@@ -5,6 +5,8 @@
     "experimentalDecorators": true,
     "incremental": true,
     "outDir": "dist",
-    "sourceMap": true
+    "sourceMap": true,
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext"
   }
 }

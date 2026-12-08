@@ -2,7 +2,7 @@ syntax = "proto3";
 
 import "google/protobuf/timestamp.proto";
 
-import "nested_example.proto";
+import "nested/example.proto";
 
 package example.v1;
 

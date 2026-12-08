@@ -7,7 +7,7 @@ import { ClientController } from './client.controller';
   imports: [
     GrpcClient.register([
       {
-        url: 'localhost:3010',
+        url: process.env.GRPC_URL ?? 'localhost:3010',
         package: [
           {
             packageName: 'example.v1',
@@ -29,7 +29,7 @@ import { ClientController } from './client.controller';
       },
       {
         clientName: 'test',
-        url: 'localhost:3011',
+        url: process.env.GRPC_NAMED_URL ?? 'localhost:3011',
         package: [
           {
             packageName: 'example2.v1',

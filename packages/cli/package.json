@@ -49,9 +49,9 @@
   },
   "dependencies": {
     "@grpc.ts/core": "workspace:*",
-    "glob": "11.0.1",
+    "glob": "15.0.2",
     "jiti": "2.7.0",
-    "protobufjs": "7.4.0"
+    "protobufjs": "8.8.1"
   },
   "peerDependencies": {
     "@biomejs/biome": "^2.6.3",
@@ -78,10 +78,9 @@
     }
   },
   "devDependencies": {
-    "@types/glob": "8.1.0",
-    "@types/node": "22.13.4",
+    "@types/glob": "9.0.0",
     "oxfmt": "0.81.0",
-    "prettier": "3.5.1",
-    "tsup": "8.3.6"
+    "prettier": "3.10.2",
+    "tsup": "9.0.0"
   }
 }

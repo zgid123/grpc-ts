@@ -52,7 +52,6 @@
   },
   "devDependencies": {
     "@grpc.ts/client-commons": "workspace:*",
-    "@types/node": "22.13.4",
     "fastify": "5.2.1"
   }
 }
