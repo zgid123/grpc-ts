@@ -3,7 +3,7 @@ syntax = "proto3";
 import "google/protobuf/empty.proto";
 import "google/protobuf/timestamp.proto";
 
-import "nested_example.proto";
+import "nested/example.proto";
 
 message Message {
   string message = 1;

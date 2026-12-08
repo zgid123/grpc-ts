@@ -9,10 +9,14 @@ export {
   Metadata,
   type Server,
   ServerCredentials,
+  type ServerDuplexStream,
+  type ServerReadableStream,
   type ServerUnaryCall,
+  type ServerWritableStream,
   type ServiceError,
   StatusBuilder,
   type StatusObject,
+  type sendUnaryData,
   status,
 } from '@grpc/grpc-js';
 export type { ServiceClient } from '@grpc/grpc-js/build/src/make-client';
@@ -20,7 +24,13 @@ export type { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
 
 export * from './client';
 export * from './dataType';
-export type { TUnaryCallback, TUnaryHandlerFunc } from './handler';
+export type {
+  TBidiStreamingHandler,
+  TClientStreamingHandler,
+  TServerStreamingHandler,
+  TUnaryCallback,
+  TUnaryHandlerFunc,
+} from './handler';
 export type {
   IChannelOptionsProps,
   IPackageProps,

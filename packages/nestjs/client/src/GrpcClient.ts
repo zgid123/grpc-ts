@@ -37,32 +37,31 @@ export class GrpcClient {
   protected static _createProviders(
     clients: IGrpcClientListProps,
   ): ValueProvider<ServiceClient>[] {
-    return Object.entries(clients).reduce<ValueProvider<ServiceClient>[]>(
-      (result, [clientName, clientWrapper]) => {
-        Object.entries(clientWrapper.getPackages()).forEach(
-          ([packageName, serviceClientWrapper]) => {
-            Object.entries(serviceClientWrapper).forEach(
-              ([serviceName, serviceClient]) => {
-                (
-                  serviceClient as unknown as OnApplicationShutdown
-                ).onApplicationShutdown = serviceClient.close;
+    const providers: ValueProvider<ServiceClient>[] = [];
 
-                result.push({
-                  provide: normalizePattern({
-                    serviceName,
-                    clientName: clientName || '',
-                    packageName: packageName || '',
-                  }),
-                  useValue: serviceClient,
-                });
-              },
-            );
-          },
-        );
+    for (const [clientName, client] of Object.entries(clients)) {
+      for (const [packageName, services] of Object.entries(
+        client.getPackages(),
+      )) {
+        for (const [serviceName, service] of Object.entries(services)) {
+          const lifecycle: OnApplicationShutdown = {
+            onApplicationShutdown(): void {
+              service.close();
+            },
+          };
 
-        return result;
-      },
-      [],
-    );
+          providers.push({
+            provide: normalizePattern({
+              serviceName,
+              clientName,
+              packageName,
+            }),
+            useValue: Object.assign(service, lifecycle),
+          });
+        }
+      }
+    }
+
+    return providers;
   }
 }

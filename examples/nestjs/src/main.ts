@@ -10,8 +10,12 @@ async function bootstrap() {
   app.connectMicroservice(
     GrpcServer.createService([
       {
-        url: 'localhost:3010',
+        url: process.env.GRPC_URL ?? 'localhost:3010',
         package: [
+          {
+            packageName: 'streaming.v1',
+            protoPath: '../proto/streams.proto',
+          },
           {
             packageName: 'example.v1',
             protoPath: '../proto/example.proto',
@@ -32,7 +36,7 @@ async function bootstrap() {
       },
       {
         serverName: 'test',
-        url: 'localhost:3011',
+        url: process.env.GRPC_NAMED_URL ?? 'localhost:3011',
         package: [
           {
             packageName: 'example2.v1',
@@ -51,6 +55,8 @@ async function bootstrap() {
       },
     ]),
   );
+
+  app.enableShutdownHooks();
 
   const port = await detect(3_000);
   await app.startAllMicroservices();

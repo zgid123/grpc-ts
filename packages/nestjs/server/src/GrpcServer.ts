@@ -1,133 +1,224 @@
 import type {
   IGrpcServerListProps,
   IGrpcServerProps,
+  IServerWrapperProps,
   Metadata,
+  ServerDuplexStream,
+  ServerReadableStream,
   ServerUnaryCall,
+  ServerWritableStream,
   TUnaryCallback,
 } from '@grpc.ts/core';
 import { createServers } from '@grpc.ts/server-commons';
-import { Logger } from '@nestjs/common';
-import { isObservable, lastValueFrom } from 'rxjs';
+import type { CustomTransportStrategy } from '@nestjs/microservices';
+import { fromEvent, isObservable, lastValueFrom, takeUntil } from 'rxjs';
 
-import type { ISubscribeParams } from './interface';
-import { normalizePattern, omit } from './utils';
+import { GRPC_TRANSPORT, type ISubscribeParams } from './interface';
 
-type TCallback = () => void;
+type TCall =
+  | ServerUnaryCall<unknown, unknown>
+  | ServerWritableStream<unknown, unknown>
+  | ServerReadableStream<unknown, unknown>
+  | ServerDuplexStream<unknown, unknown>;
+type TMessageHandler = (
+  data: unknown,
+  metadata: Metadata,
+  call: TCall,
+  callback?: TUnaryCallback<unknown>,
+) => unknown;
+type TOptions = IGrpcServerProps | IGrpcServerProps[];
+
+interface IRegistration {
+  pattern: ISubscribeParams;
+  handler: TMessageHandler;
+}
 
 interface ICreateServiceReturnProps {
   strategy: GrpcServer;
 }
 
-type TMessageHandlerFunc<TData = unknown, TResult = unknown> = (
-  data: TData,
-  metadata: Metadata,
-  call: ServerUnaryCall<unknown, unknown>,
-  callback: TUnaryCallback<unknown>,
-) => Promise<TResult>;
-
-type TOptions = IGrpcServerProps | IGrpcServerProps[];
-
-export class GrpcServer {
+export class GrpcServer implements CustomTransportStrategy {
+  public readonly transportId = GRPC_TRANSPORT;
   #options: TOptions;
   #grpcServers: IGrpcServerListProps = {};
-  #patterns: ISubscribeParams[] = [];
-  #logger = new Logger('gRPCServer');
-  #messageHandlers = new Map<string, TMessageHandlerFunc>();
+  #registrations: IRegistration[] = [];
+  #closePromise?: Promise<void>;
 
-  constructor(props: TOptions) {
-    this.#options = props;
+  constructor(options: TOptions) {
+    this.#options = options;
   }
 
-  public static createService(params: TOptions): ICreateServiceReturnProps {
+  public static createService(options: TOptions): ICreateServiceReturnProps {
     return {
-      strategy: new GrpcServer(params),
+      strategy: new GrpcServer(options),
     };
   }
 
   public addHandler(
-    pattern: ISubscribeParams & { isGrpc: boolean },
-    callback: TMessageHandlerFunc,
+    pattern: ISubscribeParams & { isGrpc?: boolean },
+    handler: TMessageHandler,
     isEventHandler = false,
-    _extras: Record<string, any> = {},
-  ) {
-    if (typeof pattern === 'object' && pattern.isGrpc) {
-      pattern = omit(pattern, ['isGrpc']) as ISubscribeParams & {
-        isGrpc: boolean;
-      };
-
-      this.#patterns.push(pattern);
+    _extras: Record<string, unknown> = {},
+  ): void {
+    if (!pattern || typeof pattern !== 'object' || !pattern.isGrpc) {
+      return;
     }
 
-    const normalizedPattern = normalizePattern(pattern);
-    (callback as any).isEventHandler = isEventHandler;
-    this.#messageHandlers.set(normalizedPattern, callback);
+    if (isEventHandler) {
+      throw new Error('gRPC methods cannot be event handlers');
+    }
+
+    this.#registrations.push({
+      pattern,
+      handler,
+    });
   }
 
-  public async listen(callback: TCallback) {
-    const patterns = this.#patterns;
-    const handleMessage = this.#handleMessage.bind(this);
+  public async listen(callback: (error?: unknown) => void): Promise<void> {
+    try {
+      this.#grpcServers = await createServers(this.#options);
 
-    await this.#initServers(this.#options);
+      this.#closePromise = undefined;
 
-    patterns.forEach(async (pattern) => {
-      const { serverName = '', serviceName, rpcName, options } = pattern;
-      const server = this.#grpcServers[serverName];
+      for (const { pattern, handler } of this.#registrations) {
+        const server = this.#grpcServers[pattern.serverName ?? ''];
 
-      if (!server) {
-        return this.#logger.error(`Unknown server ${serverName}`);
+        if (!server) {
+          throw new Error(
+            `Unknown server ${pattern.serverName ?? '(default)'}`,
+          );
+        }
+
+        this.#register(server, pattern, handler);
+      }
+    } catch (error) {
+      for (const { server } of Object.values(this.#grpcServers)) {
+        server.forceShutdown();
       }
 
-      server.addUnaryHandler(
-        serviceName,
-        rpcName,
-        async (request, metadata, call, callback) => {
-          const message = await handleMessage(
-            request,
-            metadata,
-            call,
-            pattern,
-            callback,
-          );
-
-          if (isObservable(message)) {
-            return lastValueFrom(message);
-          }
-
-          return message;
-        },
-        options,
-      );
-    });
+      this.#grpcServers = {};
+      callback(error);
+      return;
+    }
 
     callback();
   }
 
-  public async close() {
-    Object.values(this.#grpcServers).forEach((serverWrapper) => {
-      serverWrapper.server.forceShutdown();
-    });
+  public close(): Promise<void> {
+    this.#closePromise ??= this.#closeServers();
+
+    return this.#closePromise;
   }
 
-  async #handleMessage(
+  async #closeServers(): Promise<void> {
+    const servers = Object.values(this.#grpcServers);
+    this.#grpcServers = {};
+
+    await Promise.all(
+      servers.map(({ server }) => {
+        return new Promise<void>((resolve) => {
+          const timeout = setTimeout(() => {
+            server.forceShutdown();
+            resolve();
+          }, 5_000);
+
+          server.tryShutdown(() => {
+            clearTimeout(timeout);
+            resolve();
+          });
+        });
+      }),
+    );
+  }
+
+  #register(
+    server: IServerWrapperProps,
+    { serviceName, rpcName, type = 'unary', options }: ISubscribeParams,
+    handler: TMessageHandler,
+  ): void {
+    switch (type) {
+      case 'unary':
+        server.addUnaryHandler(
+          serviceName,
+          rpcName,
+          (request, metadata, call, callback) => {
+            return this.#invoke(handler, request, metadata, call, callback);
+          },
+          options,
+        );
+        break;
+      case 'serverStream':
+        server.addServerStreamingHandler(
+          serviceName,
+          rpcName,
+          async (call) => {
+            await this.#invoke(handler, call.request, call.metadata, call);
+          },
+          options,
+        );
+        break;
+      case 'clientStream':
+        server.addClientStreamingHandler(
+          serviceName,
+          rpcName,
+          async (call, callback) => {
+            await this.#invoke(handler, call, call.metadata, call, callback);
+          },
+          options,
+        );
+        break;
+      case 'bidi':
+        server.addBidiStreamingHandler(
+          serviceName,
+          rpcName,
+          async (call) => {
+            await this.#invoke(handler, call, call.metadata, call);
+          },
+          options,
+        );
+        break;
+      default:
+        throw new Error(`Unsupported gRPC handler type: ${String(type)}`);
+    }
+  }
+
+  async #invoke(
+    handler: TMessageHandler,
     request: unknown,
     metadata: Metadata,
-    call: ServerUnaryCall<unknown, unknown>,
-    pattern: ISubscribeParams,
-    callback: TUnaryCallback<unknown>,
+    call: TCall,
+    callback?: TUnaryCallback<unknown>,
   ): Promise<unknown> {
-    const patternAsString = normalizePattern(pattern);
-    const handler = this.#messageHandlers.get(patternAsString);
+    try {
+      const result = await handler(request, metadata, call, callback);
 
-    if (!handler) {
-      return this.#logger.error(
-        `There is no matching event handler defined in the server. Event pattern: ${patternAsString}`,
-      );
+      if (call.cancelled) {
+        return;
+      }
+
+      if (isObservable(result)) {
+        return await lastValueFrom(
+          result.pipe(takeUntil(fromEvent(call, 'cancelled'))),
+          {
+            defaultValue: undefined,
+          },
+        );
+      }
+
+      return result;
+    } catch (error) {
+      if (error && typeof error === 'object' && !(error instanceof Error)) {
+        const message =
+          'details' in error
+            ? String(error.details)
+            : 'message' in error
+              ? String(error.message)
+              : 'gRPC handler failed';
+
+        throw Object.assign(new Error(message), error);
+      }
+
+      throw error;
     }
-
-    return handler(request, metadata, call, callback);
-  }
-
-  async #initServers(options: TOptions): Promise<void> {
-    this.#grpcServers = await createServers(options);
   }
 }

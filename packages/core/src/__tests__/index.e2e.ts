@@ -184,7 +184,7 @@ describe('built package distributions', () => {
               await fastify.close();
             }
             const { GrpcServer } = await load('@grpc.ts/nestjs-server');
-            const { GrpcClient } = await load('@grpc.ts/nestjs-client');
+            const { GrpcClient, grpcClientToken } = await load('@grpc.ts/nestjs-client');
             const nestOptions = { ...options, url: await nextUrl() };
             const strategy = new GrpcServer(nestOptions);
             let module;
@@ -194,7 +194,11 @@ describe('built package distributions', () => {
               }, async (request) => ({ text: request.text + ':nest' }));
               await strategy.listen(() => {});
               module = await GrpcClient.register(nestOptions);
-              const provider = module.providers.find((provider) => provider.provide === 'grpc::regression::NestEcho');
+              const token = grpcClientToken({
+                packageName: 'regression',
+                serviceName: 'NestEcho',
+              });
+              const provider = module.providers.find((provider) => provider.provide === token);
               assert.deepEqual(await provider.useValue.send({ text: 'hello' }), { text: 'hello:nest' });
               assert.deepEqual(module.exports, module.providers);
             } finally {

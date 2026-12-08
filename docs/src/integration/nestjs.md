@@ -1,5 +1,7 @@
 # NestJS Integration
 
+Requires NestJS 12 or newer. NestJS 10 and 11 are no longer supported.
+
 ## Installation
 
 ::: code-group
@@ -199,3 +201,95 @@ import { ClientController } from './client.controller';
 })
 export class ClientModule {}
 ```
+
+## Streaming RPCs
+
+All four core handler types are available through Nest decorators. The client injected by `@GrpcService()` exposes the same API as the core client.
+
+| RPC type | Server decorator | Controller arguments | Client result |
+| --- | --- | --- | --- |
+| Unary | `@GrpcUnaryMethod()` | `(request, metadata, call, callback)` | Promise of the response |
+| Server streaming | `@GrpcServerStreamingMethod()` | `(call)` | `ClientReadableStream<Response>` |
+| Client streaming | `@GrpcClientStreamingMethod()` | `(call, callback)` | `ClientWritableStream<Request>`; response delivered to callback |
+| Bidirectional | `@GrpcBidiStreamingMethod()` | `(call)` | `ClientDuplexStream<Request, Response>` |
+
+Every decorator accepts `serviceName`, optional `rpcName`, optional `serverName`, and `options.package`. `rpcName` may differ from the controller method name. Use `serverName` to select a named server in `GrpcServer.createService()`.
+
+For a service containing `Watch(Message) returns (stream Message)`, `Upload(stream Message) returns (Message)`, and `Chat(stream Message) returns (stream Message)`:
+
+```ts
+import { Controller } from '@nestjs/common';
+import {
+  GrpcServerStreamingMethod,
+  GrpcClientStreamingMethod,
+  GrpcBidiStreamingMethod,
+  type ServerWritableStream,
+  type ServerReadableStream,
+  type ServerDuplexStream,
+  type TUnaryCallback,
+} from '@grpc.ts/nestjs-server';
+
+interface IMessage {
+  text: string;
+}
+
+@Controller()
+export class StreamingController {
+  @GrpcServerStreamingMethod({
+    serviceName: 'Echo',
+    rpcName: 'Watch',
+    options: {
+      package: 'example.v1',
+    },
+  })
+  public watch(call: ServerWritableStream<IMessage, IMessage>): void {
+    call.write(call.request);
+    call.end();
+  }
+
+  @GrpcClientStreamingMethod({
+    serviceName: 'Echo',
+    rpcName: 'Upload',
+    options: {
+      package: 'example.v1',
+    },
+  })
+  public upload(
+    call: ServerReadableStream<IMessage, IMessage>,
+    callback: TUnaryCallback<IMessage>,
+  ): void {
+    const parts: string[] = [];
+    call.on('data', (message: IMessage) => parts.push(message.text));
+    call.on('end', () => {
+      callback(null, {
+        text: parts.join(''),
+      });
+    });
+  }
+
+  @GrpcBidiStreamingMethod({
+    serviceName: 'Echo',
+    rpcName: 'Chat',
+    options: {
+      package: 'example.v1',
+    },
+  })
+  public chat(call: ServerDuplexStream<IMessage, IMessage>): void {
+    call.on('data', (message: IMessage) => call.write(message));
+    call.on('end', () => call.end());
+  }
+}
+```
+
+Streaming controllers own writes and completion: use `call.write()` / `call.end()` for response streams and the callback for client-streaming responses. Read metadata from `call.metadata`. Respect `write()` backpressure and the call's cancellation events when producing long-running streams, just as with core. Returning an Observable runs the Nest pipeline to completion; its emitted values are **not** automatically written to a response stream. Cancellation unsubscribes the pipeline.
+
+Explicit parameter decorators and their pipes or schemas are preserved. For example, unary `@Payload()` can override the default request argument. Guards, interceptors, exception filters, and request-scoped controllers run through Nest. Throw `RpcException({ code, details })` to return a gRPC status from a controller or guard. Handle errors from asynchronous stream event listeners explicitly through the call/callback; they occur after the controller has returned.
+
+## Startup and shutdown
+
+Invalid server names, missing RPC methods, and mismatched streaming types reject application startup and close servers created during that attempt. Shutdown allows active calls up to five seconds to complete, then forcefully closes remaining calls.
+
+## Migrating existing integrations
+
+- Install NestJS 12+ `@nestjs/common`, `@nestjs/core`, and `@nestjs/microservices`. The server now uses Nest's public microservice decorators and declares `@nestjs/microservices` as a peer dependency.
+- Use `@GrpcService()` or `grpcClientToken()` for injection. The token format changed to preserve client, package, and service identity without collisions; replace hardcoded `grpc::...` strings.

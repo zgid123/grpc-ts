@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package streaming.v1;
+
+message Message {
+  string text = 1;
+}
+
+service StreamingService {
+  // One request, one response.
+  rpc Echo(Message) returns (Message);
+  // One request, multiple responses.
+  rpc Expand(Message) returns (stream Message);
+  // Multiple requests, one response.
+  rpc Collect(stream Message) returns (Message);
+  // Multiple requests and responses on the same call.
+  rpc Chat(stream Message) returns (stream Message);
+}
