@@ -26,16 +26,21 @@ export interface IAddUnaryHandlerOptionsProps {
   package?: string;
 }
 
-export type TAddUnaryHandlerFunc<TRequest = unknown> = (
+export type TAddUnaryHandlerFunc<TRequest = unknown, TResponse = unknown> = (
   serviceName: string,
   rpcName: string,
-  impl: TUnaryHandlerFunc<TRequest>,
+  impl: TUnaryHandlerFunc<TRequest, TResponse>,
   options?: IAddUnaryHandlerOptionsProps,
 ) => void;
 
 export interface IServerWrapperProps<TRequest = unknown> {
   server: Server;
-  addUnaryHandler: TAddUnaryHandlerFunc<TRequest>;
+  addUnaryHandler<Request = TRequest, Response = unknown>(
+    serviceName: string,
+    rpcName: string,
+    impl: TUnaryHandlerFunc<Request, Response>,
+    options?: IAddUnaryHandlerOptionsProps,
+  ): void;
   addServerStreamingHandler<Request = TRequest, Response = unknown>(
     serviceName: string,
     rpcName: string,

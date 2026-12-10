@@ -1,6 +1,5 @@
 /** biome-ignore-all lint/style/useNamingConvention: generated names */
 import { stripTypeScriptTypes } from 'node:module';
-import { describe, expect, it } from 'vitest';
 
 import { createExportEnums } from '../../../tasks/createContent/createExportEnums';
 import { createExportMessages } from '../../../tasks/createContent/createExportMessages';
@@ -54,47 +53,51 @@ const context = {
   external: ['external'],
 };
 
-describe('enum declarations', () => {
-  it('preserves forward and reverse mappings', async () => {
-    const content = createExportEnums({
-      enums: [
-        [
-          'Status',
+describe('#createExportEnums', () => {
+  suite('when an enum contains numeric members', () => {
+    it('preserves forward and reverse mappings', async () => {
+      const content = createExportEnums({
+        enums: [
           [
-            {
-              NOT_READY: 0,
-              READY: 2,
-            },
+            'Status',
+            [
+              {
+                NOT_READY: 0,
+                READY: 2,
+              },
+            ],
           ],
         ],
-      ],
-    });
-    const javascript = stripTypeScriptTypes(content);
-    const exports = await import(
-      `data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`
-    );
+      });
+      const javascript = stripTypeScriptTypes(content);
+      const exports = await import(
+        `data:text/javascript;base64,${Buffer.from(javascript).toString('base64')}`
+      );
 
-    expect(exports.status).toEqual({
-      nOTREADY: 0,
-      rEADY: 2,
+      expect(exports.status).toEqual({
+        nOTREADY: 0,
+        rEADY: 2,
+      });
+      expect(exports.statusMapper).toEqual({
+        0: 'nOTREADY',
+        2: 'rEADY',
+      });
+      expect(content).toContain('export type TStatus');
     });
-    expect(exports.statusMapper).toEqual({
-      0: 'nOTREADY',
-      2: 'rEADY',
-    });
-    expect(content).toContain('export type TStatus');
   });
 
-  it('omits empty declarations', () => {
-    expect(
-      createExportEnums({
-        enums: [],
-      }),
-    ).toBe('');
+  suite('when the proto contains no enum members', () => {
+    it('omits empty declarations', () => {
+      expect(
+        createExportEnums({
+          enums: [],
+        }),
+      ).toBe('');
+    });
   });
 });
 
-describe('message declarations', () => {
+describe('#createExportMessages', () => {
   const numeric = [
     'double',
     'float',
@@ -122,7 +125,31 @@ describe('message declarations', () => {
     ['example.Status', 'number'],
     ['google.protobuf.Timestamp', 'GrpcTimestamp'],
   ]) {
-    it(`renders ${type} as ${expected}`, () => {
+    suite(`when a message field uses ${type}`, () => {
+      it(`renders ${type} as ${expected}`, () => {
+        const result = createExportMessages({
+          ...context,
+          messages: [
+            [
+              'Request',
+              [
+                {
+                  name: 'value',
+                  type: type as string,
+                  optional: false,
+                },
+              ],
+            ],
+          ],
+        });
+
+        expect(result.content).toContain(`value: ${expected};`);
+      });
+    });
+  }
+
+  suite('when a repeated field refers to an imported message', () => {
+    it('tracks the owning file of an imported repeated message', () => {
       const result = createExportMessages({
         ...context,
         messages: [
@@ -130,149 +157,139 @@ describe('message declarations', () => {
             'Request',
             [
               {
-                name: 'value',
-                type: type as string,
-                optional: false,
+                name: 'items',
+                type: 'shared.Item',
+                optional: true,
+                rule: 'repeated',
               },
             ],
           ],
         ],
       });
 
-      expect(result.content).toContain(`value: ${expected};`);
+      expect(result.content).toContain('items?: ISharedItem[];');
+      expect(result.imports).toEqual([
+        {
+          filePath: 'shared.proto',
+          name: 'IItem',
+          alias: 'ISharedItem',
+        },
+      ]);
     });
-  }
-
-  it('tracks the owning file of an imported repeated message', () => {
-    const result = createExportMessages({
-      ...context,
-      messages: [
-        [
-          'Request',
-          [
-            {
-              name: 'items',
-              type: 'shared.Item',
-              optional: true,
-              rule: 'repeated',
-            },
-          ],
-        ],
-      ],
-    });
-
-    expect(result.content).toContain('items?: ISharedItem[];');
-    expect(result.imports).toEqual([
-      {
-        filePath: 'shared.proto',
-        name: 'IItem',
-        alias: 'ISharedItem',
-      },
-    ]);
   });
 
-  it('reports an unresolved declaration instead of inventing an interface', () => {
-    expect(() =>
-      createExportMessages({
-        ...context,
-        messages: [
-          [
-            'Request',
+  suite('when a field references an unresolved declaration', () => {
+    it('reports an unresolved declaration instead of inventing an interface', () => {
+      expect(() =>
+        createExportMessages({
+          ...context,
+          messages: [
             [
-              {
-                name: 'value',
-                type: 'missing.Item',
-                optional: false,
-              },
+              'Request',
+              [
+                {
+                  name: 'value',
+                  type: 'missing.Item',
+                  optional: false,
+                },
+              ],
             ],
           ],
-        ],
-      }),
-    ).toThrow('Cannot resolve type "missing.Item"');
+        }),
+      ).toThrow('Cannot resolve type "missing.Item"');
+    });
   });
 });
 
-describe('service declarations', () => {
+describe('#createExportServices', () => {
   for (const [requestType, expected, empty] of [
     ['Request', 'IRequest', false],
     ['google.protobuf.Empty', '{}', true],
     ['external.Request', 'unknown', false],
     ['shared.Item', 'ISharedItem', false],
   ] as const) {
-    it(`resolves RPC request ${requestType}`, () => {
-      const result = createExportServices({
-        ...context,
-        services: [
-          [
-            'EchoService',
+    suite(`when the RPC request type is ${requestType}`, () => {
+      it(`resolves RPC request ${requestType}`, () => {
+        const result = createExportServices({
+          ...context,
+          services: [
             [
-              {
-                name: 'SendMessage',
-                requestType,
-                responseType: 'Response',
-              },
+              'EchoService',
+              [
+                {
+                  name: 'SendMessage',
+                  requestType,
+                  responseType: 'Response',
+                },
+              ],
             ],
           ],
-        ],
-      });
+        });
 
-      expect(result.content).toContain("ECHO_SERVICE = 'EchoService'");
-      expect(result.content).toContain(
-        `SendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
-      );
-      expect(result.content).toContain(
-        `sendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
-      );
-      expect(result.hasBanType).toBe(empty);
+        expect(result.content).toContain("ECHO_SERVICE = 'EchoService'");
+        expect(result.content).toContain(
+          `SendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
+        );
+        expect(result.content).toContain(
+          `sendMessage(params: ${expected}, metadata?: Metadata): Promise<IResponse>`,
+        );
+        expect(result.hasBanType).toBe(empty);
+      });
     });
   }
 });
 
-describe('imports', () => {
-  it('imports cross-file messages without services or timestamps', () => {
-    const content = createImports({
-      outputPath: 'main.interface',
-      hasBanType: false,
-      hasService: false,
-      hasUnaryMethod: false,
-      hasGrpcTimestamp: false,
-      imports: [
-        {
-          filePath: 'shared.proto',
-          name: 'IItem',
-          alias: 'ISharedItem',
-        },
-      ],
-      outputPaths: new Map([['shared.proto', 'shared.interface']]),
-      streamImports: [],
-    });
-
-    expect(content).toBe(
-      "import type { IItem as ISharedItem } from './shared.interface';",
-    );
-  });
-
-  it('omits unused imports', () => {
-    expect(
-      createImports({
+describe('#createImports', () => {
+  suite('when a file references only external message declarations', () => {
+    it('imports cross-file messages without services or timestamps', () => {
+      const content = createImports({
         outputPath: 'main.interface',
         hasBanType: false,
         hasService: false,
         hasUnaryMethod: false,
         hasGrpcTimestamp: false,
-        imports: [],
-        outputPaths: new Map(),
+        imports: [
+          {
+            filePath: 'shared.proto',
+            name: 'IItem',
+            alias: 'ISharedItem',
+          },
+        ],
+        outputPaths: new Map([['shared.proto', 'shared.interface']]),
         streamImports: [],
-      }),
-    ).toBe('');
+      });
+
+      expect(content).toBe(
+        "import type { IItem as ISharedItem } from './shared.interface';",
+      );
+    });
+  });
+
+  suite('when the file has no external type references', () => {
+    it('omits unused imports', () => {
+      expect(
+        createImports({
+          outputPath: 'main.interface',
+          hasBanType: false,
+          hasService: false,
+          hasUnaryMethod: false,
+          hasGrpcTimestamp: false,
+          imports: [],
+          outputPaths: new Map(),
+          streamImports: [],
+        }),
+      ).toBe('');
+    });
   });
 });
 
-describe('package name declarations', () => {
-  it('exports the exact package name and omits anonymous packages', () => {
-    expect(createExportPackageName('example.v1')).toBe(
-      "export const PACKAGE_NAME = 'example.v1'\n\n",
-    );
-    expect(createExportPackageName('')).toBe('');
+describe('#createExportPackageName', () => {
+  suite('when the package name is supplied or omitted', () => {
+    it('exports the exact package name and omits anonymous packages', () => {
+      expect(createExportPackageName('example.v1')).toBe(
+        "export const PACKAGE_NAME = 'example.v1'\n\n",
+      );
+      expect(createExportPackageName('')).toBe('');
+    });
   });
 });

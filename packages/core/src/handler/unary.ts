@@ -18,17 +18,20 @@ export type TUnaryHandlerFunc<TRequest = unknown, TResponse = unknown> = (
   callback: TUnaryCallback<TResponse>,
 ) => TResponse | void | Promise<TResponse> | Promise<void>;
 
-interface ICreateUnaryHandlerParams {
-  impl: TUnaryHandlerFunc;
+interface ICreateUnaryHandlerParams<Request, Response> {
+  impl: TUnaryHandlerFunc<Request, Response>;
 }
 
-export function createUnaryHandler({
+export function createUnaryHandler<Request, Response>({
   impl,
-}: ICreateUnaryHandlerParams): handleUnaryCall<unknown, unknown> {
+}: ICreateUnaryHandlerParams<Request, Response>): handleUnaryCall<
+  Request,
+  Response
+> {
   return (call, callback) => {
     let completed = false;
 
-    const complete: TUnaryCallback<unknown> = (error, value) => {
+    const complete: TUnaryCallback<Response> = (error, value) => {
       if (completed) {
         return;
       }

@@ -2,7 +2,6 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { connectivityState } from '@grpc/grpc-js';
-import { describe, expect, it, suite } from 'vitest';
 
 import { createClient } from '../client';
 

@@ -1,7 +1,6 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, suite } from 'vitest';
 
 import {
   createCompilerConfig,
@@ -10,7 +9,7 @@ import {
 } from '../../../tasks/createContent/createMonorepo';
 import { linkFormatters } from '../../fixtures/formatters';
 
-describe('generated monorepo files', () => {
+describe('#createMonorepoStructure', () => {
   let directory: string;
 
   beforeEach(async () => {

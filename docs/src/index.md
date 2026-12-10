@@ -17,5 +17,6 @@ features:
   - title: NestJS
     details: Provides client and server modules for a simple syntax
   - title: Fastify
-    details: Provides client and server plugins for a simple syntax
+    details: Typed Fastify 5.x client and server plugins for unary, client-streaming, server-streaming, and bidirectional RPCs
+    link: /integration/fastify
 ---

@@ -1,108 +1,122 @@
-Fastify's Plugin for gRPC Client.
+# @grpc.ts/fastify-client
 
-# Install
+A Fastify plugin for gRPC clients. Requires **Fastify 5.x** (`^5.0.0`);
+Fastify 3 and 4 are no longer supported.
+
+## Install
 
 ```sh
-npm install --save @grpc.ts/fastify-client
-
-# or
-
-yarn add @grpc.ts/fastify-client
-
-# or
-
-pnpm add @grpc.ts/fastify-client
+pnpm add fastify@^5 @grpc.ts/fastify-client
 ```
 
-# Usage
+## Supported calls
 
-```proto
-// example.proto
+| RPC mode | Client API |
+| --- | --- |
+| Unary | Promise of the response |
+| Client streaming | `ClientWritableStream` with a response callback |
+| Server streaming | `ClientReadableStream` |
+| Bidirectional streaming | `ClientDuplexStream` |
 
-syntax = "proto3";
+## Usage
 
-import "google/protobuf/timestamp.proto";
-
-package example.v1;
-
-message Message {
-  string message = 1;
-  google.protobuf.Timestamp created_at = 2;
-}
-
-message SendMessageRequest {
-  string message = 1;
-  google.protobuf.Timestamp created_at = 2;
-}
-
-message GetMessageResponse { Message message = 1; }
-
-service ExampleService {
-  rpc SendMessage(SendMessageRequest) returns (GetMessageResponse);
-}
-```
-
-In fastify
+Start the server from the [server README](../server/README.md) and use the same
+`echo.proto` file. This example calls all four RPC modes:
 
 ```ts
 import Fastify from 'fastify';
-import detect from 'detect-port';
-import FastifyGrpcClient, { createMetadata } from '@grpc.ts/fastify-client';
+import FastifyGrpcClient, {
+  type ClientDuplexStream,
+  type ClientReadableStream,
+  type ClientWritableStream,
+  type ServiceClient,
+  type ServiceError,
+} from '@grpc.ts/fastify-client';
 
-const fastify = Fastify({
-  logger: process.env.NODE_ENV === 'production' ? false : true,
-});
-
-async function bootstrap(): Promise<typeof fastify> {
-  fastify.register(FastifyGrpcClient, {
-    url: 'localhost:3010',
-    package: [
-      {
-        packageName: 'example.v1',
-        protoPath: '../proto/example.proto',
-      },
-      {
-        packageName: 'example2.v1',
-        protoPath: '../proto/example2.proto',
-      },
-      {
-        protoPath: '../proto/example3.proto',
-      },
-    ],
-    packageDefinitionOptions: {
-      oneofs: true,
-      longs: String,
-      enums: String,
-      defaults: true,
-    },
-    options: {
-      keepaliveTimeMs: 5_000,
-    },
-  });
-
-  const port = await detect(3_000);
-  await fastify.listen({
-    port,
-  });
-
-  const result = await fastify.grpcClient
-    .getService('ExampleService')
-    .sendMessage(
-      { message: 'hello', createdAt: dateToGrpcTimestamp(new Date()) },
-      createMetadata({
-        meta: 'test',
-      }),
-    );
-
-  console.log(result);
-
-  return fastify;
+interface IMessage {
+  text: string;
 }
 
-bootstrap();
+interface IEchoClient extends ServiceClient {
+  send(request: IMessage): Promise<IMessage>;
+  upload(
+    callback: (error: ServiceError | null, response?: IMessage) => void,
+  ): ClientWritableStream<IMessage>;
+  watch(request: IMessage): ClientReadableStream<IMessage>;
+  chat(): ClientDuplexStream<IMessage, IMessage>;
+}
+
+const app = Fastify();
+
+app.register(FastifyGrpcClient, {
+  url: '127.0.0.1:3010',
+  package: {
+    packageName: 'echo.v1',
+    protoPath: './echo.proto',
+  },
+});
+
+try {
+  await app.ready();
+
+  const service = app.grpcClient.getService<IEchoClient>('Echo', {
+    packageName: 'echo.v1',
+  });
+
+  if (!service) {
+    throw new Error('Echo service is not configured');
+  }
+
+  const message = {
+    text: 'hello',
+  };
+
+  console.log(await service.send(message));
+
+  const upload = new Promise<IMessage | undefined>((resolve, reject) => {
+    const stream = service.upload((error, response) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve(response);
+      }
+    });
+    stream.write(message);
+    stream.end(message);
+  });
+
+  console.log(await upload);
+
+  for await (const response of service.watch(message)) {
+    console.log(response);
+  }
+
+  const chat = service.chat();
+  chat.write(message);
+  chat.end(message);
+
+  for await (const response of chat) {
+    console.log(response);
+  }
+} finally {
+  await app.close();
+}
 ```
 
-# TODO
+Use generated service interfaces for your own proto definitions. Streaming calls
+retain core's native gRPC stream and callback APIs. The package also exports
+`CallOptions` and `status` for call configuration and error handling.
 
-- [ ] Support Client Streaming Call
-- [ ] Support Bidi Streaming Call
+## Lifecycle and named clients
+
+Use `clientName` in configuration and `getService('Echo', { clientName: 'name',
+packageName: 'echo.v1' })` to select a named client. Configuration arrays and
+repeated registrations with distinct names are supported. Duplicate names in the
+same scope reject startup. Unknown clients or services return `undefined`.
+
+Wait for `app.ready()` before accessing the decorator outside a route or plugin.
+Each Fastify scope owns its registrations. `await app.close()` closes its gRPC
+clients.
+
+See the [Fastify integration guide](../../../docs/src/integration/fastify.md)
+for more configuration and lifecycle details.

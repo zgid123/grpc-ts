@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { describe, expect, it, suite } from 'vitest';
 
 const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -19,7 +18,7 @@ const packages = [
   ['nestjs-server', 'nestjs/server'],
 ] as const;
 
-describe('built package distributions', () => {
+describe('#package exports', () => {
   for (const format of ['esm', 'cjs']) {
     suite(`when consumed through ${format} package exports`, () => {
       it('loads all packages and preserves core, Fastify, and NestJS RPC behavior', async () => {
@@ -178,8 +177,8 @@ describe('built package distributions', () => {
               await fastify.register(fastifyClient.default, fastifyOptions);
               const service = fastify.grpcClient.getService('FastifyEcho', { packageName: 'regression' });
               assert.deepEqual(await service.send({ text: 'hello' }), { text: 'hello:fastify' });
-              assert.equal(fastify.grpcServer.getServer('missing'), undefined);
-              assert.throws(() => fastify.grpcClient.getService('Echo', { clientName: 'missing' }), TypeError);
+              assert.throws(() => fastify.grpcServer.getServer('missing'), /Unknown server name: missing/);
+              assert.equal(fastify.grpcClient.getService('Echo', { clientName: 'missing' }), undefined);
             } finally {
               await fastify.close();
             }
