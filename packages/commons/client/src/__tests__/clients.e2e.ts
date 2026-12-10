@@ -7,7 +7,6 @@ import {
   type IServerWrapperProps,
   type ServiceClient,
 } from '@grpc.ts/core';
-import { describe, expect, it, suite } from 'vitest';
 
 import { createClients } from '../index';
 

@@ -6,7 +6,7 @@
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
-    "build": "nest build",
+    "build": "tsc -p tsconfig.build.json",
     "dev": "nest start --watch",
     "start:prod": "node dist/src/main.js",
     "gen-type": "gen-grpc-typing"
@@ -27,11 +27,10 @@
     "@grpc.ts/core": "workspace:*",
     "@nestjs/cli": "12.0.15",
     "@nestjs/schematics": "12.0.17",
-    "@types/detect-port": "1.3.5",
     "@types/express": "5.0.6",
     "source-map-support": "0.5.21",
     "ts-node": "10.9.2",
     "tsconfig-paths": "4.2.0",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }

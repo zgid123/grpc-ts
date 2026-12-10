@@ -3,7 +3,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { credentials, makeGenericClientConstructor } from '@grpc/grpc-js';
-import { afterEach, beforeEach, describe, expect, it, suite } from 'vitest';
 
 import {
   convertChannelOptions,

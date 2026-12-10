@@ -40,7 +40,7 @@
     }
   },
   "devDependencies": {
-    "@alphacifer/biome": "^0.0.13",
+    "@alphacifer/biome": "^0.0.14",
     "@alphacifer/lefthook": "^0.0.3",
     "@alphacifer/tsconfig": "^0.0.16",
     "@biomejs/biome": "2.6.10",

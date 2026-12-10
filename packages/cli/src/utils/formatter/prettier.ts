@@ -11,9 +11,9 @@ export async function formatPrettier({
   filePath,
   modulePath,
 }: IFormatPrettierParams): Promise<string> {
-  const prettier: typeof import('prettier') = await import(
+  const { default: prettier } = (await import(
     pathToFileURL(modulePath).href
-  );
+  )) as { default: typeof import('prettier') };
   const config = await prettier.resolveConfig(filePath, {
     editorconfig: true,
   });

@@ -14,4 +14,7 @@ Provides a client and server modules for NestJS with a better typings and simple
 
 ### Fastify plugin
 
-Provides a client and server plugins for Fastify with a better typings and simple usage.
+Provides typed client and server plugins for **Fastify 5.x**, supporting unary,
+client-streaming, server-streaming, and bidirectional-streaming RPCs.
+See the [Fastify integration guide](../integration/fastify.md) for installation,
+complete examples, and lifecycle behavior.

@@ -1,5 +1,3 @@
-import { describe, expectTypeOf, it, suite } from 'vitest';
-
 import type {
   ChannelCredentials,
   IChannelOptionsProps,
@@ -9,7 +7,7 @@ import type {
   ServerCredentials,
 } from '../index';
 
-describe('public connection options', () => {
+describe('#IConnectionOptions', () => {
   suite('when configuring clients and servers', () => {
     it('accepts the same package and channel options with side-specific credentials', () => {
       type TPackageInput = IPackageProps | IPackageProps[];

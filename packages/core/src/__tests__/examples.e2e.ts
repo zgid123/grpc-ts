@@ -4,12 +4,11 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { describe, expect, it, suite } from 'vitest';
 
 const execFileAsync = promisify(execFile);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
 
-describe('streaming examples', () => {
+describe('#NestJS streaming example', () => {
   suite('when running the NestJS example', () => {
     it('serves responses from all four real gRPC handlers', async () => {
       await execFileAsync('pnpm', ['--filter', '@examples/nestjs', 'build'], {

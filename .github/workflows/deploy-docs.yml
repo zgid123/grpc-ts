@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - docs/**
+      - .github/workflows/deploy-docs.yml
 
 permissions:
   contents: read
@@ -36,9 +37,10 @@ jobs:
           touch docs/.vitepress/dist/.nojekyll
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v2
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs/.vitepress/dist
+          include-hidden-files: true
 
   deploy:
     environment:
@@ -50,4 +52,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v2
+        uses: actions/deploy-pages@v5

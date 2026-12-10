@@ -1,60 +1,78 @@
 import { createClients } from '@grpc.ts/client-commons';
-import type { IGrpcClientListProps, IGrpcClientProps } from '@grpc.ts/core';
-import type { FastifyPluginAsync } from 'fastify';
+import type { IGrpcClientProps, IGrpcClientWrapperProps } from '@grpc.ts/core';
+import type { FastifyInstance, FastifyPluginAsync } from 'fastify';
 import fp from 'fastify-plugin';
 
 import type { TGetServiceFunc } from './interface';
 
 export {
+  type CallOptions,
   ChannelCredentials,
+  type ClientDuplexStream,
+  type ClientReadableStream,
+  type ClientWritableStream,
   createClient,
   createMetadata,
   createSecureContext,
   dateToGrpcTimestamp,
   GrpcTimestamp,
   grpcTimestampToDate,
+  type ServiceClient,
+  type ServiceError,
+  status,
 } from '@grpc.ts/core';
 
-let grpcClientList: IGrpcClientListProps = {};
-
-const getService: TGetServiceFunc = (serviceName, options = {}) => {
-  const { clientName = '', packageName = '' } = options;
-  const client = grpcClientList[clientName] as NonNullable<
-    IGrpcClientListProps[string]
-  >;
-
-  return client.getService(serviceName, {
-    packageName,
-  });
-};
+const registries = new WeakMap<
+  FastifyInstance,
+  Map<string, IGrpcClientWrapperProps>
+>();
 
 const grpcClient: FastifyPluginAsync<
   IGrpcClientProps | IGrpcClientProps[]
 > = async (fastify, options) => {
-  if (!fastify.hasDecorator('grpcClient')) {
+  let clients = registries.get(fastify);
+
+  if (!clients) {
+    const registry = new Map<string, IGrpcClientWrapperProps>();
+    const getService: TGetServiceFunc = (serviceName, options = {}) => {
+      const { clientName = '', packageName = '' } = options;
+
+      return registry.get(clientName)?.getService(serviceName, {
+        packageName,
+      });
+    };
+
     fastify.decorate('grpcClient', {
       getService,
     });
+    fastify.addHook('onClose', async () => {
+      for (const client of registry.values()) {
+        client.close();
+      }
+
+      registry.clear();
+    });
+    registries.set(fastify, registry);
+    clients = registry;
+  }
+
+  const configurations = Array.isArray(options) ? options : [options];
+
+  for (const { clientName = '' } of configurations) {
+    if (clients.has(clientName)) {
+      throw new Error(`Duplicate client name: ${clientName || '(default)'}`);
+    }
   }
 
   const list = await createClients(options);
 
-  grpcClientList = {
-    ...grpcClientList,
-    ...list,
-  };
-
-  fastify.addHook('onClose', onClose);
-
-  function onClose() {
-    Object.values(grpcClientList).forEach((wrapper) => {
-      wrapper.close();
-    });
+  for (const [name, client] of Object.entries(list)) {
+    clients.set(name, client);
   }
 };
 
 export default fp(grpcClient, {
-  fastify: '>=3',
+  fastify: '^5.0.0',
   name: '@grpc.ts/fastify-client',
 });
 

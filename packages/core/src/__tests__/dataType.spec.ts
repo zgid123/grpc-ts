@@ -1,9 +1,7 @@
-import { describe, expect, it, suite } from 'vitest';
-
 import { GrpcTimestamp } from '../dataType';
 import { dateToGrpcTimestamp, grpcTimestampToDate } from '../utils';
 
-describe('GrpcTimestamp', () => {
+describe('#GrpcTimestamp', () => {
   suite('when converting milliseconds supplied as a number', () => {
     it('preserves fractional seconds in the protobuf timestamp', () => {
       const timestamp = dateToGrpcTimestamp(1_234);

@@ -1,6 +1,5 @@
 import type { Metadata, GrpcTimestamp, ServiceClient } from '@grpc.ts/core';
-
-import type { INested as INestedV1Nested } from './nested_example.interface';
+import type { INested as INestedV1Nested } from './nested/example.interface';
 
 export const PACKAGE_NAME = 'example.v1';
 
@@ -21,12 +20,10 @@ export interface IMessage {
   createdAt: GrpcTimestamp;
   nested: INestedV1Nested;
 }
-
 export interface ISendMessageRequest {
   message: string;
   createdAt: GrpcTimestamp;
 }
-
 export interface IGetMessageResponse {
   message: IMessage;
 }

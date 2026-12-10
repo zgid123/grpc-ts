@@ -11,7 +11,6 @@ import {
 } from '@grpc.ts/core';
 import { type INestApplicationContext, Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import { afterEach, beforeEach, describe, expect, it, suite } from 'vitest';
 
 import { GrpcService } from '../decorators';
 import { GrpcClient } from '../GrpcClient';
@@ -149,74 +148,76 @@ describe('#GrpcClient', () => {
     });
   });
 
-  suite('when identical services exist across packages and named clients', () => {
-    it('injects the correct clients into constructor parameters', async () => {
-      const consumer = app?.get(Consumer);
+  describe('.register', () => {
+    suite('when identical services exist across packages and named clients', () => {
+      it('injects the correct clients into constructor parameters', async () => {
+        const consumer = app?.get(Consumer);
 
-      if (!consumer) {
-        throw new Error('Missing consumer');
-      }
+        if (!consumer) {
+          throw new Error('Missing consumer');
+        }
 
-      await expect(
-        consumer.alpha.send({
-          text: 'hello',
-        }),
-      ).resolves.toEqual({
-        text: 'default/alpha:hello',
-      });
-      await expect(
-        consumer.beta.send({
-          text: 'hello',
-        }),
-      ).resolves.toEqual({
-        text: 'default/beta:hello',
-      });
-      await expect(
-        consumer.named.send({
-          text: 'hello',
-        }),
-      ).resolves.toEqual({
-        text: 'alpha/default:hello',
-      });
-
-      expect(
-        app?.get(
-          grpcClientToken({
-            serviceName: 'Echo',
-            clientName: 'alpha',
-          }),
-        ),
-      ).toBe(consumer.named);
-    });
-  });
-
-  suite('when the Nest application shuts down', () => {
-    it('closes every injected client channel', async () => {
-      const consumer = app?.get(Consumer);
-
-      if (!consumer) {
-        throw new Error('Missing consumer');
-      }
-
-      const clients = [consumer.alpha, consumer.beta, consumer.named];
-
-      for (const client of clients) {
-        await client.send({
-          text: 'connected',
-        });
-      }
-
-      await app?.close();
-
-      app = undefined;
-
-      for (const client of clients) {
         await expect(
-          client.send({
-            text: 'after close',
+          consumer.alpha.send({
+            text: 'hello',
           }),
-        ).rejects.toThrow('Channel has been shut down');
-      }
+        ).resolves.toEqual({
+          text: 'default/alpha:hello',
+        });
+        await expect(
+          consumer.beta.send({
+            text: 'hello',
+          }),
+        ).resolves.toEqual({
+          text: 'default/beta:hello',
+        });
+        await expect(
+          consumer.named.send({
+            text: 'hello',
+          }),
+        ).resolves.toEqual({
+          text: 'alpha/default:hello',
+        });
+
+        expect(
+          app?.get(
+            grpcClientToken({
+              serviceName: 'Echo',
+              clientName: 'alpha',
+            }),
+          ),
+        ).toBe(consumer.named);
+      });
+    });
+
+    suite('when the Nest application shuts down', () => {
+      it('closes every injected client channel', async () => {
+        const consumer = app?.get(Consumer);
+
+        if (!consumer) {
+          throw new Error('Missing consumer');
+        }
+
+        const clients = [consumer.alpha, consumer.beta, consumer.named];
+
+        for (const client of clients) {
+          await client.send({
+            text: 'connected',
+          });
+        }
+
+        await app?.close();
+
+        app = undefined;
+
+        for (const client of clients) {
+          await expect(
+            client.send({
+              text: 'after close',
+            }),
+          ).rejects.toThrow('Channel has been shut down');
+        }
+      });
     });
   });
 });

@@ -1,112 +1,135 @@
-Fastify's Plugin for Server.
+# @grpc.ts/fastify-server
 
-# Install
+A Fastify plugin for gRPC servers. Requires **Fastify 5.x** (`^5.0.0`);
+Fastify 3 and 4 are no longer supported.
+
+## Install
 
 ```sh
-npm install --save @grpc.ts/fastify-server
-
-# or
-
-yarn add @grpc.ts/fastify-server
-
-# or
-
-pnpm add @grpc.ts/fastify-server
+pnpm add fastify@^5 @grpc.ts/fastify-server
 ```
 
-# Usage
+## Supported handlers
+
+| RPC mode | Registration method |
+| --- | --- |
+| Unary | `addUnaryHandler` |
+| Client streaming | `addClientStreamingHandler` |
+| Server streaming | `addServerStreamingHandler` |
+| Bidirectional streaming | `addBidiStreamingHandler` |
+
+## Usage
+
+Save this as `echo.proto` in your application's working directory:
 
 ```proto
-// example.proto
-
 syntax = "proto3";
 
-import "google/protobuf/timestamp.proto";
-
-package example.v1;
+package echo.v1;
 
 message Message {
-  string message = 1;
-  google.protobuf.Timestamp created_at = 2;
+  string text = 1;
 }
 
-message SendMessageRequest {
-  string message = 1;
-  google.protobuf.Timestamp created_at = 2;
-}
-
-message GetMessageResponse { Message message = 1; }
-
-service ExampleService {
-  rpc SendMessage(SendMessageRequest) returns (GetMessageResponse);
+service Echo {
+  rpc Send(Message) returns (Message);
+  rpc Watch(Message) returns (stream Message);
+  rpc Upload(stream Message) returns (Message);
+  rpc Chat(stream Message) returns (stream Message);
 }
 ```
 
-In fastify
+Register the plugin, wait for it to initialize, then attach handlers before
+starting the HTTP listener:
 
 ```ts
 import Fastify from 'fastify';
-import detect from 'detect-port';
-import FastifyGrpcServer, {
-  dateToGrpcTimestamp,
-} from '@grpc.ts/fastify-server';
+import FastifyGrpcServer from '@grpc.ts/fastify-server';
 
-const fastify = Fastify({
-  logger: process.env.NODE_ENV === 'production' ? false : true,
-});
-
-async function bootstrap(): Promise<typeof fastify> {
-  fastify.register(FastifyGrpcServer, {
-    url: 'localhost:3010',
-    package: [
-      {
-        packageName: 'example.v1',
-        protoPath: '../proto/example.proto',
-      },
-      {
-        packageName: 'example2.v1',
-        protoPath: '../proto/example2.proto',
-      },
-      {
-        protoPath: '../proto/example3.proto',
-      },
-    ],
-    packageDefinitionOptions: {
-      oneofs: true,
-      longs: String,
-      enums: String,
-      defaults: true,
-    },
-    options: {
-      keepaliveTimeMs: 5_000,
-    },
-  });
-
-  const port = await detect(3_000);
-  await fastify.listen({
-    port,
-  });
-
-  fastify.grpcServer
-    .getServer()
-    .addUnaryHandler('ExampleService', 'sendMessage', (request, metadata) => {
-      console.log(request);
-      console.log(metadata);
-      return {
-        message: {
-          message: 'hola',
-          createdAt: dateToGrpcTimestamp(new Date()),
-        },
-      };
-    });
-
-  return fastify;
+interface IMessage {
+  text: string;
 }
 
-bootstrap();
+const app = Fastify();
+
+app.register(FastifyGrpcServer, {
+  url: '127.0.0.1:3010',
+  package: {
+    packageName: 'echo.v1',
+    protoPath: './echo.proto',
+  },
+});
+
+await app.ready();
+
+const server = app.grpcServer.getServer();
+const options = {
+  package: 'echo.v1',
+};
+
+server.addUnaryHandler<IMessage, IMessage>(
+  'Echo',
+  'Send',
+  async (request) => request,
+  options,
+);
+
+server.addClientStreamingHandler<IMessage, IMessage>(
+  'Echo',
+  'Upload',
+  (call, callback) => {
+    const chunks: string[] = [];
+    call.on('data', (message: IMessage) => chunks.push(message.text));
+    call.on('end', () => {
+      callback(null, {
+        text: chunks.join(''),
+      });
+    });
+  },
+  options,
+);
+
+server.addServerStreamingHandler<IMessage, IMessage>(
+  'Echo',
+  'Watch',
+  (call) => {
+    call.write(call.request);
+    call.end();
+  },
+  options,
+);
+
+server.addBidiStreamingHandler<IMessage, IMessage>(
+  'Echo',
+  'Chat',
+  (call) => {
+    call.on('data', (message: IMessage) => call.write(message));
+    call.on('end', () => call.end());
+  },
+  options,
+);
+
+await app.listen({
+  port: 3000,
+});
 ```
 
-# TODO
+Unary handlers can return a value or promise, or use their fourth argument,
+`callback`. Streaming handlers receive native gRPC calls and may be async.
+Client-streaming handlers also receive a response callback. Core propagates
+thrown handler errors to clients.
 
-- [ ] Support Server Streaming Call
-- [ ] Support Bidi Streaming Call
+## Types and lifecycle
+
+The package exports `TUnaryHandlerFunc`, `TClientStreamingHandler`,
+`TServerStreamingHandler`, `TBidiStreamingHandler`, `TUnaryCallback`, native
+`Server*` call types, and `status` for gRPC status codes.
+
+Use `serverName` in configuration and `getServer(name)` for named servers.
+Configuration arrays and repeated registrations with distinct names are supported.
+Duplicate names in the same scope reject startup; an unknown server name throws.
+Each Fastify scope owns its registrations. `await app.close()` forcefully shuts
+down its gRPC servers.
+
+See the [client README](../client/README.md) for calls to these handlers and the
+[Fastify integration guide](../../../docs/src/integration/fastify.md) for details.

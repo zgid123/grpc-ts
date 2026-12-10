@@ -4,7 +4,6 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { afterEach, beforeEach, describe, expect, it, suite } from 'vitest';
 
 import { format } from '../utils/formatter';
 import { linkFormatters } from './fixtures/formatters';
@@ -15,7 +14,7 @@ const packageDirectory = resolve(
   '../..',
 );
 
-describe('formatter engines', () => {
+describe('#format', () => {
   let project: string;
 
   beforeEach(async () => {
@@ -324,7 +323,7 @@ describe('formatter engines', () => {
   });
 });
 
-describe('automatic formatter selection', () => {
+describe('#format (automatic engine selection)', () => {
   let project: string;
 
   beforeEach(async () => {

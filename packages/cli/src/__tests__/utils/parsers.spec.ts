@@ -1,6 +1,5 @@
 /** biome-ignore-all lint/style/useNamingConvention: ignore */
 import protobuf from 'protobufjs';
-import { describe, expect, it, suite } from 'vitest';
 
 import { parse } from '../../utils/parsers';
 
