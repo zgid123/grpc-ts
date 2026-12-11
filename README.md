@@ -10,6 +10,8 @@ gRPC Library for Javascript project.
 
 - [fastify-server](packages/fastify/server/README.md)
 
+- [Hono client](packages/hono/client/README.md) and [Hono server](packages/hono/server/README.md) for Node.js. See the [Hono integration guide](docs/src/integration/hono.md) for setup and examples.
+
 - [nestjs-client](packages/nestjs/client/README.md)
 
 - [nestjs-server](packages/nestjs/server/README.md)

@@ -1,7 +1,7 @@
 # Getting Started
 
 Using Fastify? The [Fastify integration guide](../integration/fastify.md) covers
-Fastify 5.x setup and all four RPC modes. The examples below use core directly.
+Fastify 5.x setup and all four RPC modes. For Hono on Node.js, follow the [Hono integration guide](../integration/hono.md). The examples below use core directly.
 
 ## Install
 

@@ -20,7 +20,7 @@ export {
   status,
 } from '@grpc/grpc-js';
 export type { ServiceClient } from '@grpc/grpc-js/build/src/make-client';
-export type { Timestamp } from 'google-protobuf/google/protobuf/timestamp_pb';
+export type * from 'google-protobuf/google/protobuf/timestamp_pb';
 
 export * from './client';
 export * from './dataType';

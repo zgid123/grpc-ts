@@ -219,7 +219,7 @@ async function bootstrap(): Promise<void> {
   }
 }
 
-void bootstrap();
+bootstrap();
 ```
 
 ## RPC contracts

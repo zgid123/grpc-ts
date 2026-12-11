@@ -1,0 +1,66 @@
+{
+  "name": "@grpc.ts/hono-server",
+  "version": "0.0.1",
+  "type": "module",
+  "license": "MIT",
+  "directories": {
+    "lib": "lib"
+  },
+  "author": "Alpha",
+  "description": "Hono package for server",
+  "homepage": "https://github.com/zgid123/grpc-ts",
+  "keywords": [
+    "grpc",
+    "grpc-ts",
+    "grpc-js",
+    "grpc-typescript",
+    "grpc-javascript",
+    "grpc-nodejs",
+    "grpc-hono",
+    "grpc-server"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgid123/grpc-ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.mjs",
+  "types": "./lib/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/index.d.mts",
+        "default": "./lib/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
+    }
+  },
+  "scripts": {
+    "prepublish": "pnpm build",
+    "build": "tsdown",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@connectrpc/connect": "2.3.2",
+    "@connectrpc/connect-node": "2.3.2"
+  },
+  "devDependencies": {
+    "@grpc.ts/cli": "workspace:*",
+    "@grpc.ts/core": "workspace:*",
+    "@grpc.ts/hono-client": "workspace:*",
+    "@grpc/proto-loader": "0.8.1",
+    "@hono/node-server": "2.1.11",
+    "hono": "5.0.1"
+  },
+  "peerDependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.0"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "name": "@grpc.ts/hono-client",
+  "version": "0.0.1",
+  "type": "module",
+  "license": "MIT",
+  "directories": {
+    "lib": "lib"
+  },
+  "author": "Alpha",
+  "description": "Hono package for client",
+  "homepage": "https://github.com/zgid123/grpc-ts",
+  "keywords": [
+    "grpc",
+    "grpc-ts",
+    "grpc-js",
+    "grpc-typescript",
+    "grpc-javascript",
+    "grpc-nodejs",
+    "grpc-hono",
+    "grpc-client"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zgid123/grpc-ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "main": "./lib/index.cjs",
+  "module": "./lib/index.mjs",
+  "types": "./lib/index.d.cts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./lib/index.d.mts",
+        "default": "./lib/index.mjs"
+      },
+      "require": {
+        "types": "./lib/index.d.cts",
+        "default": "./lib/index.cjs"
+      }
+    }
+  },
+  "scripts": {
+    "prepublish": "pnpm build",
+    "build": "tsdown",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@grpc.ts/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@grpc.ts/client-commons": "workspace:*",
+    "hono": "5.0.1"
+  },
+  "peerDependencies": {
+    "hono": "^5.0.0"
+  }
+}
