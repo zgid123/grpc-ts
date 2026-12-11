@@ -14,7 +14,7 @@
     "@grpc.ts/fastify-server": "workspace:*",
     "detect-port": "2.1.0",
     "fastify": "5.12.8",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   },
   "devDependencies": {
     "@fastify/vite": "10.0.0",

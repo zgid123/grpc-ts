@@ -38,6 +38,10 @@ export default defineConfig({
             link: '/integration/nestjs',
           },
           {
+            text: 'Hono',
+            link: '/integration/hono',
+          },
+          {
             text: 'Fastify',
             link: '/integration/fastify',
           },

@@ -159,7 +159,7 @@ async function bootstrap(): Promise<void> {
   await app.listen();
 }
 
-void bootstrap();
+bootstrap();
 ```
 
 Use [`@grpc.ts/nestjs-client`](../client/README.md) to inject clients into another Nest application, or connect with any gRPC client using the same proto definition.

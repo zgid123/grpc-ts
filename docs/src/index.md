@@ -19,4 +19,7 @@ features:
   - title: Fastify
     details: Typed Fastify 5.x client and server plugins for unary, client-streaming, server-streaming, and bidirectional RPCs
     link: /integration/fastify
+  - title: Hono
+    details: Serve native gRPC and REST on one Node.js listener and call upstream gRPC services from Hono routes.
+    link: /integration/hono
 ---
